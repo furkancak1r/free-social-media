@@ -516,6 +516,14 @@ class FixtureProvider:
                 max(0, segments[i]["end_ms"] - segments[i + 1]["start_ms"])
                 for i in range(len(segments) - 1)
             ),
+            "avg_overlap_ms": (
+                sum(overlaps) // len(overlaps) if len(overlaps := [
+                    ov for ov in (
+                        max(0, segments[i]["end_ms"] - segments[i + 1]["start_ms"])
+                        for i in range(len(segments) - 1)
+                    ) if ov > 0
+                ]) else 0
+            ),
         }
         if format != "json":
             from app.tiktok_provider import serialize_transcript
