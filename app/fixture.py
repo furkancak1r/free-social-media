@@ -512,6 +512,10 @@ class FixtureProvider:
                     for i in range(len(segments) - 1)
                 ]) > 1 else 0
             ),
+            "total_overlap_ms": sum(
+                max(0, segments[i]["end_ms"] - segments[i + 1]["start_ms"])
+                for i in range(len(segments) - 1)
+            ),
         }
         if format != "json":
             from app.tiktok_provider import serialize_transcript

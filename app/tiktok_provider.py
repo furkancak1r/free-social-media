@@ -1426,6 +1426,10 @@ class TikTokApiProvider:
                         for i in range(len(segs) - 1)
                     ]) > 1 else 0
                 ),
+                "total_overlap_ms": sum(
+                    max(0, segs[i]["end_ms"] - segs[i + 1]["start_ms"])
+                    for i in range(len(segs) - 1)
+                ),
             }
             if format != "json":
                 out["format"] = format
