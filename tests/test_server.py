@@ -209,6 +209,14 @@ def test_transcript_dedupe_segments_get_and_post():
     assert full["max_segment_ms"] == 2400
     # All fixture segments are 2400ms long, so the duration range is 0.
     assert full["segment_duration_range_ms"] == 0
+    # 26 words over 3 x 2400ms of speech (gaps excluded).
+    assert full["avg_words_per_second"] == round(len(full["text"].split()) / 7.2, 4) == 3.6111
+    from app.provider import transcript_avg_words_per_second
+
+    assert transcript_avg_words_per_second([]) == 0.0
+    assert transcript_avg_words_per_second(
+        [{"start_ms": 100, "end_ms": 100, "text": "hi there"}]
+    ) == 0.0  # zero total duration
     from app.provider import transcript_median_segment_ms
 
     assert transcript_median_segment_ms([]) == 0

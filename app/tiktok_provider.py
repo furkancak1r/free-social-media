@@ -55,6 +55,7 @@ from app.provider import (
     slice_segments,
     sort_comment_items,
     sort_video_items,
+    transcript_avg_words_per_second,
     transcript_median_segment_ms,
     truncate_segments_by_chars,
     validate_comment_sort,
@@ -1411,6 +1412,7 @@ class TikTokApiProvider:
                         max(0, s["end_ms"] - s["start_ms"]) for s in segs
                     ]) > 1 else 0
                 ),
+                "avg_words_per_second": transcript_avg_words_per_second(segs),
             }
             if format != "json":
                 out["format"] = format

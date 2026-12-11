@@ -201,6 +201,20 @@ def transcript_median_segment_ms(segments) -> int:
     return durations[(len(durations) - 1) // 2]
 
 
+def transcript_avg_words_per_second(segments) -> float:
+    """Words per second of segment speech (0 when total duration is 0).
+
+    Additive response field only: durations are clamped at >= 0 per
+    segment, gaps between segments are excluded, and the result is
+    rounded to 4 decimals.
+    """
+    speech_ms = sum(max(0, s["end_ms"] - s["start_ms"]) for s in segments)
+    if not speech_ms:
+        return 0.0
+    words = sum(len(s["text"].split()) for s in segments)
+    return round(words / (speech_ms / 1000), 4)
+
+
 def validate_region(value: str) -> str:
     region = str(value or "").strip().upper()
     if region not in SUPPORTED_REGIONS:
