@@ -506,6 +506,12 @@ class FixtureProvider:
                 ) // (len(segments) - 1)
                 if len(segments) > 1 else 0
             ),
+            "gap_range_ms": (
+                max(gaps) - min(gaps) if len(gaps := [
+                    max(0, segments[i + 1]["start_ms"] - segments[i]["end_ms"])
+                    for i in range(len(segments) - 1)
+                ]) > 1 else 0
+            ),
         }
         if format != "json":
             from app.tiktok_provider import serialize_transcript

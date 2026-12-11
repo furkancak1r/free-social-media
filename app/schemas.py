@@ -128,6 +128,7 @@ class TranscriptResponse(BaseModel):
     segment_duration_range_ms: int = Field(default=0, examples=[0])
     avg_words_per_second: float = Field(default=0.0, examples=[2.5])
     avg_gap_ms: int = Field(default=0, examples=[200])
+    gap_range_ms: int = Field(default=0, examples=[0])
     format: str | None = None
     content: str | None = None
 

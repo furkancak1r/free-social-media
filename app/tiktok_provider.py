@@ -1420,6 +1420,12 @@ class TikTokApiProvider:
                     ) // (len(segs) - 1)
                     if len(segs) > 1 else 0
                 ),
+                "gap_range_ms": (
+                    max(gaps) - min(gaps) if len(gaps := [
+                        max(0, segs[i + 1]["start_ms"] - segs[i]["end_ms"])
+                        for i in range(len(segs) - 1)
+                    ]) > 1 else 0
+                ),
             }
             if format != "json":
                 out["format"] = format
