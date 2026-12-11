@@ -489,6 +489,9 @@ class FixtureProvider:
                 if segments else 0
             ),
             "median_segment_ms": transcript_median_segment_ms(segments),
+            "max_segment_ms": max(
+                (max(0, s["end_ms"] - s["start_ms"]) for s in segments), default=0
+            ),
         }
         if format != "json":
             from app.tiktok_provider import serialize_transcript

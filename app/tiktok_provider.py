@@ -1403,6 +1403,9 @@ class TikTokApiProvider:
                     if segs else 0
                 ),
                 "median_segment_ms": transcript_median_segment_ms(segs),
+                "max_segment_ms": max(
+                    (max(0, s["end_ms"] - s["start_ms"]) for s in segs), default=0
+                ),
             }
             if format != "json":
                 out["format"] = format

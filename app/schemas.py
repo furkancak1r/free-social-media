@@ -124,6 +124,7 @@ class TranscriptResponse(BaseModel):
     segment_count: int = Field(default=0, examples=[3])
     avg_segment_ms: int = Field(default=0, examples=[2400])
     median_segment_ms: int = Field(default=0, examples=[2400])
+    max_segment_ms: int = Field(default=0, examples=[2400])
     format: str | None = None
     content: str | None = None
 
