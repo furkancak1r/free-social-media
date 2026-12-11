@@ -131,6 +131,7 @@ class TranscriptResponse(BaseModel):
     gap_range_ms: int = Field(default=0, examples=[0])
     total_overlap_ms: int = Field(default=0, examples=[0])
     avg_overlap_ms: int = Field(default=0, examples=[0])
+    min_overlap_ms: int = Field(default=0, examples=[0])
     format: str | None = None
     content: str | None = None
 

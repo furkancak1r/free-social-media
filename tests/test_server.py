@@ -217,6 +217,7 @@ def test_transcript_dedupe_segments_get_and_post():
     # Fixture segments never overlap (200ms gaps).
     assert full["total_overlap_ms"] == 0
     assert full["avg_overlap_ms"] == 0
+    assert full["min_overlap_ms"] == 0
     from app.provider import transcript_avg_words_per_second
 
     assert transcript_avg_words_per_second([]) == 0.0

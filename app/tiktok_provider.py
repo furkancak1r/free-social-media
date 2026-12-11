@@ -1438,6 +1438,14 @@ class TikTokApiProvider:
                         ) if ov > 0
                     ]) else 0
                 ),
+                "min_overlap_ms": min(
+                    (
+                        max(0, segs[i]["end_ms"] - segs[i + 1]["start_ms"])
+                        for i in range(len(segs) - 1)
+                        if segs[i]["end_ms"] > segs[i + 1]["start_ms"]
+                    ),
+                    default=0,
+                ),
             }
             if format != "json":
                 out["format"] = format
