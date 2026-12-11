@@ -1,9 +1,16 @@
 {
-  "status": "running",
+  "status": "blocked",
   "directives": [
     {
       "id": "dir-mxhlh3at-1",
       "text": "https://monid.ai/lp/free-tiktok-api bunun açık kaynak kodlu halini yap iyice araştır tam olarak nasıl yapıyor neler kullanıyor aynısını yap sonra lokalde çalışabilir bulut yok şeklinde",
+      "domain": "general",
+      "target": null,
+      "status": "active"
+    },
+    {
+      "id": "dir-mxips682-7",
+      "text": "repo pathini ver bana",
       "domain": "general",
       "target": null,
       "status": "active"
@@ -4791,6 +4798,78 @@
       },
       "startSHA": null,
       "note": "avg/longest/shortest alanlarının medyan karşılığı; uç değerlerden etkilenmeyen tipik segment uzunluğunu gösterir"
+    },
+    {
+      "id": "cand-mxipsj95-8",
+      "title": "Search'e dedupe_urls seçeneği",
+      "domain": "general",
+      "approach": "search'e dedupe_urls parametresi ekle (HTTP/CLI/MCP/POST, varsayılan kapalı): provider.py'deki dedupe_search_by_url yardımcısı yakalama sonrası aynı url'li öğelerin yalnızca ilkini tutar; eleme filtrelerden sonra offset/limit dilimlemesinden önce uygulanır, bayrak cache anahtarına girer",
+      "directiveIds": [
+        "dir-mxhlh3at-1"
+      ],
+      "impact": 1,
+      "effort": 2,
+      "risk": 1,
+      "status": "queued",
+      "fixAttempts": 0,
+      "untrackedAtStart": [],
+      "metric": {
+        "name": "search dedupe urls references",
+        "direction": "higher",
+        "before": 0,
+        "after": null,
+        "command": "grep -c 'dedupe_search_by_url' app/provider.py"
+      },
+      "startSHA": null,
+      "note": "dedupe_ids deseninin url karşılığı; url bulunamayan öğeler aynen geçer"
+    },
+    {
+      "id": "cand-mxipsj95-9",
+      "title": "DiskCache istatistiğine evictions alanı",
+      "domain": "quality",
+      "approach": "DiskCache.stats() çıktısına additive evictions alanı ekle (boyut sınırı nedeniyle silinen giriş sayısı, bellek içi sayaç; restart'ta sıfırlanır); /health/cache, /health ve MCP health aynı şemayı kullanır, TTL/eviction davranışı değişmez, sabit şema yorumu ve tam-anahtar testleri güncellenir",
+      "directiveIds": [
+        "dir-mxhlh3at-1"
+      ],
+      "impact": 2,
+      "effort": 2,
+      "risk": 1,
+      "status": "queued",
+      "fixAttempts": 0,
+      "untrackedAtStart": [],
+      "metric": {
+        "name": "cache evictions references",
+        "direction": "higher",
+        "before": 0,
+        "after": null,
+        "command": "grep -c 'evictions' app/cache.py"
+      },
+      "startSHA": null,
+      "note": "Operatörün boyut sınırı baskısını tek bakışta görmesini sağlar; sayacın restart'ta sıfırlandığı dokümante edilir"
+    },
+    {
+      "id": "cand-mxipsj95-10",
+      "title": "MCP'ye caption-analyzer prompt şablonu",
+      "domain": "general",
+      "approach": "app/mcp.py PROMPTS listesine caption-analyzer şablonu ekle: prompts/list'te görünür, prompts/get video için tiktok_video verilerindeki caption ve hashtags alanlarını inceleyip uzunluk/etiket kullanımını dönen veriyle sınırlı değerlendiren mesaj dizisi döndürür; mevcut promptlar ve araçlar aynen korunur",
+      "directiveIds": [
+        "dir-mxhlh3at-1"
+      ],
+      "impact": 1,
+      "effort": 1,
+      "risk": 1,
+      "status": "queued",
+      "fixAttempts": 0,
+      "untrackedAtStart": [],
+      "metric": {
+        "name": "MCP caption analyzer prompt references",
+        "direction": "higher",
+        "before": 0,
+        "after": null,
+        "command": "grep -c 'caption-analyzer' app/mcp.py"
+      },
+      "startSHA": null,
+      "note": "Şablon yalnızca mesaj üretir; dönen veri dışında bilgi uydurulmaması talimatı içerir"
     }
   ],
   "currentCandidateID": null,
@@ -5574,6 +5653,21 @@
     {
       "ts": 1796976843217,
       "name": "transcript median segment chars references",
+      "value": 0
+    },
+    {
+      "ts": 1796977140098,
+      "name": "search dedupe urls references",
+      "value": 0
+    },
+    {
+      "ts": 1796977140109,
+      "name": "cache evictions references",
+      "value": 0
+    },
+    {
+      "ts": 1796977140121,
+      "name": "MCP caption analyzer prompt references",
       "value": 0
     }
   ],
@@ -6734,13 +6828,13 @@
       "ts": 1796976800410
     }
   ],
-  "blockedReason": null,
+  "blockedReason": "Aktif direktifler için yeni aday bulunamadı.",
   "lastError": "metric komutu reddedildi (runner not allowlisted: .venv/bin/python): .venv/bin/python -m pytest tests/test_transcript.py --collect-only -q",
   "approvalSessionID": "ses_d9fda2c92ffeEGkSwUA83iTLWP",
-  "pendingFormID": "frm_2642a9a82001U4V2M1ESX10uEY",
+  "pendingFormID": "frm_2642f221b001Kz7MWBQbuTMlxF",
   "cleanShutdownAt": null,
-  "lastPlannerOutput": "```json\n[{\"title\": \"DiskCache istatistiğine corrupt_rate alanı\", \"domain\": \"quality\", \"approach\": \"DiskCache.stats() çıktısına additive corrupt_rate alanı ekle (corrupts/(hits+misses+corrupts) oranı, 4 ondalığa yuvarlı; toplam sıfırsa 0); /health/cache, /health ve MCP health aynı şemayı kullanır, sayaç/TTL/eviction davranışı değişmez, sabit şema yorumu ve tam-anahtar testleri güncellenir\", \"impact\": 2, \"effort\": 1, \"risk\": 1, \"directiveIds\": [\"general\"], \"metric\": {\"name\": \"cache corrupt rate references\", \"direction\": \"higher\", \"command\": \"grep -c 'corrupt_rate' app/cache.py\", \"before\": null, \"after\": null}, \"note\": \"hit_rate alanının bozulma karşılığı; sayaçlar aynen korunur\"}, {\"title\": \"MCP'ye author-spotter prompt şablonu\", \"domain\": \"general\", \"approach\": \"app/mcp.py PROMPTS listesine author-spotter şablonu ekle: prompts/list'te görünür, prompts/get konu için tiktok_search ile yazarları bulup öne çıkanlar için tiktok_profile + tiktok_videos ile kısa profiller çıkaran mesaj dizisi döndürür; mevcut promptlar ve araçlar aynen korunur\", \"impact\": 1, \"effort\": 1, \"risk\": 1, \"directiveIds\": [\"general\"], \"metric\": {\"name\": \"MCP author spotter prompt references\", \"direction\": \"higher\", \"command\": \"grep -c 'author-spotter' app/mcp.py\", \"before\": null, \"after\": null}, \"note\": \"Şablon yalnızca mesaj üretir; yalnızca dönen veriye dayalı çıkarım yapılması istenir\"}, {\"title\": \"Transcript yanıtına median_segment_chars alanı\", \"domain\": \"general\", \"approach\": \"transcript _finish ve fixture transcript sonuçlarına tüm dönüşümler sonrası segment metin uzunluklarının medyanını additive median_segment_chars olarak ekle (segment yoksa 0); TranscriptResponse şemasına varsayılan 0 tanımla, mevcut alanlar ve serileştirme değişmez\", \"impact\": 1, \"effort\": 1, \"risk\": 1, \"directiveIds\": [\"general\"], \"metric\": {\"name\": \"transcript median segment chars references\", \"direction\": \"higher\", \"command\": \"grep -c 'median_segment_chars' app/tiktok_provider.py\", \"before\": null, \"after\": null}, \"no",
+  "lastPlannerOutput": "```json\n[{\"title\": \"Search'e dedupe_urls seçeneği\", \"domain\": \"general\", \"approach\": \"search'e dedupe_urls parametresi ekle (HTTP/CLI/MCP/POST, varsayılan kapalı): provider.py'deki dedupe_search_by_url yardımcısı yakalama sonrası aynı url'li öğelerin yalnızca ilkini tutar; eleme filtrelerden sonra offset/limit dilimlemesinden önce uygulanır, bayrak cache anahtarına girer\", \"impact\": 1, \"effort\": 2, \"risk\": 1, \"directiveIds\": [\"general\"], \"metric\": {\"name\": \"search dedupe urls references\", \"direction\": \"higher\", \"command\": \"grep -c 'dedupe_search_by_url' app/provider.py\", \"before\": null, \"after\": null}, \"note\": \"dedupe_ids deseninin url karşılığı; url bulunamayan öğeler aynen geçer\"}, {\"title\": \"DiskCache istatistiğine evictions alanı\", \"domain\": \"quality\", \"approach\": \"DiskCache.stats() çıktısına additive evictions alanı ekle (boyut sınırı nedeniyle silinen giriş sayısı, bellek içi sayaç; restart'ta sıfırlanır); /health/cache, /health ve MCP health aynı şemayı kullanır, TTL/eviction davranışı değişmez, sabit şema yorumu ve tam-anahtar testleri güncellenir\", \"impact\": 2, \"effort\": 2, \"risk\": 1, \"directiveIds\": [\"general\"], \"metric\": {\"name\": \"cache evictions references\", \"direction\": \"higher\", \"command\": \"grep -c 'evictions' app/cache.py\", \"before\": null, \"after\": null}, \"note\": \"Operatörün boyut sınırı baskısını tek bakışta görmesini sağlar; sayacın restart'ta sıfırlandığı dokümante edilir\"}, {\"title\": \"MCP'ye caption-analyzer prompt şablonu\", \"domain\": \"general\", \"approach\": \"app/mcp.py PROMPTS listesine caption-analyzer şablonu ekle: prompts/list'te görünür, prompts/get video için tiktok_video verilerindeki caption ve hashtags alanlarını inceleyip uzunluk/etiket kullanımını dönen veriyle sınırlı değerlendiren mesaj dizisi döndürür; mevcut promptlar ve araçlar aynen korunur\", \"impact\": 1, \"effort\": 1, \"risk\": 1, \"directiveIds\": [\"general\"], \"metric\": {\"name\": \"MCP caption analyzer prompt references\", \"direction\": \"higher\", \"command\": \"grep -c 'caption-analyzer' app",
   "verifyCommands": [],
   "startedAt": 1796909421557,
-  "updatedAt": 1796976876472
+  "updatedAt": 1796977140252
 }
