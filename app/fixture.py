@@ -483,6 +483,10 @@ class FixtureProvider:
             "text": " ".join(s["text"] for s in segments),
             "segments": segments,
             "segment_count": len(segments),
+            "avg_segment_ms": (
+                sum(max(0, s["end_ms"] - s["start_ms"]) for s in segments) // len(segments)
+                if segments else 0
+            ),
         }
         if format != "json":
             from app.tiktok_provider import serialize_transcript

@@ -203,6 +203,8 @@ def test_transcript_dedupe_segments_get_and_post():
     # but the flag is accepted on GET/POST and serialization follows.
     full = client.get("/free/tiktok/transcript", params={"id": "7707108966790221087"}).json()
     assert full["segment_count"] == len(full["segments"]) == 3
+    # Fixture segments are each 2400ms long.
+    assert full["avg_segment_ms"] == 2400
     deduped = client.get(
         "/free/tiktok/transcript",
         params={"id": "7707108966790221087", "dedupe_segments": "true"},

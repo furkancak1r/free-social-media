@@ -1397,6 +1397,10 @@ class TikTokApiProvider:
                 "text": " ".join(s["text"] for s in segs),
                 "segments": segs,
                 "segment_count": len(segs),
+                "avg_segment_ms": (
+                    sum(max(0, s["end_ms"] - s["start_ms"]) for s in segs) // len(segs)
+                    if segs else 0
+                ),
             }
             if format != "json":
                 out["format"] = format
