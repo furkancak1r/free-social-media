@@ -207,6 +207,8 @@ def test_transcript_dedupe_segments_get_and_post():
     assert full["avg_segment_ms"] == 2400
     assert full["median_segment_ms"] == 2400
     assert full["max_segment_ms"] == 2400
+    # All fixture segments are 2400ms long, so the duration range is 0.
+    assert full["segment_duration_range_ms"] == 0
     from app.provider import transcript_median_segment_ms
 
     assert transcript_median_segment_ms([]) == 0

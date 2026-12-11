@@ -492,6 +492,11 @@ class FixtureProvider:
             "max_segment_ms": max(
                 (max(0, s["end_ms"] - s["start_ms"]) for s in segments), default=0
             ),
+            "segment_duration_range_ms": (
+                max(durations) - min(durations) if len(durations := [
+                    max(0, s["end_ms"] - s["start_ms"]) for s in segments
+                ]) > 1 else 0
+            ),
         }
         if format != "json":
             from app.tiktok_provider import serialize_transcript
