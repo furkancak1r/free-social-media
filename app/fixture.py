@@ -499,6 +499,13 @@ class FixtureProvider:
                 ]) > 1 else 0
             ),
             "avg_words_per_second": transcript_avg_words_per_second(segments),
+            "avg_gap_ms": (
+                sum(
+                    max(0, segments[i + 1]["start_ms"] - segments[i]["end_ms"])
+                    for i in range(len(segments) - 1)
+                ) // (len(segments) - 1)
+                if len(segments) > 1 else 0
+            ),
         }
         if format != "json":
             from app.tiktok_provider import serialize_transcript

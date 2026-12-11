@@ -211,6 +211,8 @@ def test_transcript_dedupe_segments_get_and_post():
     assert full["segment_duration_range_ms"] == 0
     # 26 words over 3 x 2400ms of speech (gaps excluded).
     assert full["avg_words_per_second"] == round(len(full["text"].split()) / 7.2, 4) == 3.6111
+    # Fixture segments are separated by 200ms gaps.
+    assert full["avg_gap_ms"] == 200
     from app.provider import transcript_avg_words_per_second
 
     assert transcript_avg_words_per_second([]) == 0.0

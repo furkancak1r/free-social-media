@@ -1413,6 +1413,13 @@ class TikTokApiProvider:
                     ]) > 1 else 0
                 ),
                 "avg_words_per_second": transcript_avg_words_per_second(segs),
+                "avg_gap_ms": (
+                    sum(
+                        max(0, segs[i + 1]["start_ms"] - segs[i]["end_ms"])
+                        for i in range(len(segs) - 1)
+                    ) // (len(segs) - 1)
+                    if len(segs) > 1 else 0
+                ),
             }
             if format != "json":
                 out["format"] = format
