@@ -935,6 +935,30 @@ def test_mcp_compare_videos_prompt_renders_messages():
     assert "limit: 20" in text
 
 
+def test_mcp_trend_spotter_prompt_renders_messages():
+    from app import mcp
+
+    resp = mcp.handle({
+        "jsonrpc": "2.0", "id": 126, "method": "prompts/get",
+        "params": {"name": "trend-spotter",
+                   "arguments": {"q": "espresso", "region": "GB", "limit": 7}},
+    })
+    assert resp["id"] == 126 and "result" in resp
+    messages = resp["result"]["messages"]
+    assert messages[0]["role"] == "user"
+    text = messages[0]["content"]["text"]
+    assert "tiktok_search" in text and "rising themes" in text
+    assert "q: espresso" in text and "region: GB" in text and "limit: 7" in text
+    assert "do not invent" in text and "too thin" in text
+    # Defaults: topic placeholder, limit 20, region omitted.
+    resp = mcp.handle({
+        "jsonrpc": "2.0", "id": 127, "method": "prompts/get",
+        "params": {"name": "trend-spotter", "arguments": {}},
+    })
+    text = resp["result"]["messages"][0]["content"]["text"]
+    assert "<topic>" in text and "limit: 20" in text and "region:" not in text
+
+
 def test_mcp_comments_max_likes_tool_call(monkeypatch):
     from app import mcp
 
@@ -1022,7 +1046,7 @@ def test_mcp_tool_call_and_errors():
         "summarize-transcript", "search-and-shortlist", "profile-digest", "triage-comments",
         "compare-creators", "track-creators", "research-topic", "find-duets",
         "translate-transcript", "extract-quotes", "draft-reply", "fact-check-video",
-        "explain-video", "compare-videos",
+        "explain-video", "compare-videos", "trend-spotter",
     }
     messages = by_id[14]["result"]["messages"]
     assert messages[0]["role"] == "user" and messages[0]["content"]["type"] == "text"

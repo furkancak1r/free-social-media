@@ -361,6 +361,18 @@ PROMPTS = [
             {"name": "limit", "description": "Comments limit per video (default 20)", "required": False},
         ],
     },
+    {
+        "name": "trend-spotter",
+        "title": "Spot rising themes in TikTok search results",
+        "description": "Fetch tiktok_search for a topic, then identify rising "
+        "themes, recurring hashtags and engagement patterns from the "
+        "returned videos only.",
+        "arguments": [
+            {"name": "q", "description": "Search keyword or topic", "required": True},
+            {"name": "region", "description": "Region code (optional)", "required": False},
+            {"name": "limit", "description": "Search results limit (default 20)", "required": False},
+        ],
+    },
 ]
 
 
@@ -531,6 +543,19 @@ def _prompt_messages(name: str, arguments: dict) -> list[dict] | None:
             "lines, attribute them to their video and cite segment start_ms "
             "timestamps; say plainly where the returned data is too thin "
             "to tell."
+        )
+    elif name == "trend-spotter":
+        q = str(arguments.get("q") or "<topic>")
+        region = str(arguments.get("region") or "")
+        limit = arguments.get("limit") or 20
+        text = (
+            "Use the tiktok_search tool to find videos about this topic, "
+            "then spot rising themes: recurring subjects and hashtags, and "
+            "how publication dates and engagement (likes/views/comments/"
+            f"shares) pattern across the returned videos.\n{_text(q=q, region=region, limit=limit)}\n"
+            "Base every claim on the returned videos only; do not invent "
+            "videos, figures or platform-wide trends beyond this sample. "
+            "Say plainly where the returned data is too thin to call a trend."
         )
     else:
         return None
