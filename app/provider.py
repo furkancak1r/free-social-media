@@ -188,6 +188,19 @@ def slice_segments(segments, from_ms: int | None = None, to_ms: int | None = Non
     return [s for s in segments if _overlaps(s)]
 
 
+def transcript_median_segment_ms(segments) -> int:
+    """Median segment duration in ms (0 when there are no segments).
+
+    Additive response field only: durations are clamped at >= 0 per
+    segment and the median of an even count is the lower middle value,
+    so the result is always an int taken from an actual segment.
+    """
+    durations = sorted(max(0, s["end_ms"] - s["start_ms"]) for s in segments)
+    if not durations:
+        return 0
+    return durations[(len(durations) - 1) // 2]
+
+
 def validate_region(value: str) -> str:
     region = str(value or "").strip().upper()
     if region not in SUPPORTED_REGIONS:

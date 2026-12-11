@@ -205,6 +205,13 @@ def test_transcript_dedupe_segments_get_and_post():
     assert full["segment_count"] == len(full["segments"]) == 3
     # Fixture segments are each 2400ms long.
     assert full["avg_segment_ms"] == 2400
+    assert full["median_segment_ms"] == 2400
+    from app.provider import transcript_median_segment_ms
+
+    assert transcript_median_segment_ms([]) == 0
+    assert transcript_median_segment_ms(
+        [{"start_ms": 0, "end_ms": 300}, {"start_ms": 400, "end_ms": 500}]
+    ) == 100  # even count: lower middle duration wins
     deduped = client.get(
         "/free/tiktok/transcript",
         params={"id": "7707108966790221087", "dedupe_segments": "true"},

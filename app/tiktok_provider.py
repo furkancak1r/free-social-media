@@ -55,6 +55,7 @@ from app.provider import (
     slice_segments,
     sort_comment_items,
     sort_video_items,
+    transcript_median_segment_ms,
     truncate_segments_by_chars,
     validate_comment_sort,
     validate_dedupe_authors,
@@ -1401,6 +1402,7 @@ class TikTokApiProvider:
                     sum(max(0, s["end_ms"] - s["start_ms"]) for s in segs) // len(segs)
                     if segs else 0
                 ),
+                "median_segment_ms": transcript_median_segment_ms(segs),
             }
             if format != "json":
                 out["format"] = format

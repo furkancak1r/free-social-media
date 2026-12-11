@@ -35,6 +35,7 @@ from app.provider import (
     slice_segments,
     sort_comment_items,
     sort_video_items,
+    transcript_median_segment_ms,
     truncate_segments_by_chars,
     validate_comment_sort,
     validate_dedupe_authors,
@@ -487,6 +488,7 @@ class FixtureProvider:
                 sum(max(0, s["end_ms"] - s["start_ms"]) for s in segments) // len(segments)
                 if segments else 0
             ),
+            "median_segment_ms": transcript_median_segment_ms(segments),
         }
         if format != "json":
             from app.tiktok_provider import serialize_transcript
