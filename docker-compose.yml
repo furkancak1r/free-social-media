@@ -1,0 +1,30 @@
+services:
+  free-social:
+    build: .
+    # Loopback only on the host: this server is for local use, never
+    # exposed beyond this machine by the compose setup.
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      # Image carries no tiktok extra (no TikTokApi/Playwright), so the
+      # provider is fixed to fixture here: selecting tiktok would pass
+      # /readyz yet fail on real use. Run the real provider from a local
+      # uv checkout instead (see README).
+      FREE_SOCIAL_PROVIDER: "fixture"
+      FREE_SOCIAL_CACHE_DIR: "/data/cache"
+      MS_TOKEN: "${MS_TOKEN:-}"
+    volumes:
+      - free-social-cache:/data/cache
+    healthcheck:
+      test:
+        - CMD
+        - /app/.venv/bin/python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3)"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  free-social-cache:

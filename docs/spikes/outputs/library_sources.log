@@ -1,0 +1,81 @@
+date: 2026-12-10T13:47:10Z
+cmd: uv run --no-project --with yt-dlp --with TikTokApi python docs/spikes/check_library_sources.py
+{
+  "TikTokApi_version": "7.3.6",
+  "yt-dlp_version": "2026.12.06",
+  "TikTokApi_source": {
+    "/api/user/detail/": {
+      "matches": 1,
+      "files": [
+        "user.py"
+      ]
+    },
+    "/api/post/item_list/": {
+      "matches": 1,
+      "files": [
+        "user.py"
+      ]
+    },
+    "/api/comment/list/": {
+      "matches": 2,
+      "files": [
+        "comment.py",
+        "video.py"
+      ]
+    },
+    "/api/search/": {
+      "matches": 1,
+      "files": [
+        "search.py"
+      ]
+    },
+    "SIGI_STATE": {
+      "matches": 4,
+      "files": [
+        "video.py"
+      ]
+    },
+    "msToken": {
+      "matches": 20,
+      "files": [
+        "hashtag.py",
+        "playlist.py",
+        "sound.py",
+        "tiktok.py",
+        "user.py"
+      ]
+    }
+  },
+  "yt-dlp_tiktok_extractor": {
+    "/aweme/v1/web/aweme/detail/": {
+      "matches": 1,
+      "files": [
+        "tiktok.py"
+      ]
+    },
+    "auto_video_caption_info": {
+      "matches": 1,
+      "files": [
+        "tiktok.py"
+      ]
+    },
+    "cla_info": {
+      "matches": 1,
+      "files": [
+        "tiktok.py"
+      ]
+    },
+    "caption_infos": {
+      "matches": 1,
+      "files": [
+        "tiktok.py"
+      ]
+    },
+    "subtitleInfos": {
+      "matches": 1,
+      "files": [
+        "tiktok.py"
+      ]
+    }
+  }
+}

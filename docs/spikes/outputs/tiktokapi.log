@@ -1,0 +1,91 @@
+date: 2026-12-10T14:24:42Z
+cmd: uv run --no-project --with TikTokApi python docs/spikes/spike_tiktokapi.py
+2026-12-10 17:24:36,289 - TikTokApi.tiktok - ERROR - Got an unexpected status code: {'userInfo': {'user': {}, 'stats': {}, 'shareMeta': {}}}
+2026-12-10 17:24:36,563 - TikTokApi.tiktok - ERROR - Got an unexpected status code: {'userInfo': {'user': {}, 'stats': {}, 'shareMeta': {}}}
+{
+  "tool": "TikTokApi",
+  "version": "7.3.6",
+  "ms_token_env_present": false,
+  "session_seconds": 18.9,
+  "search_methods_exposed": [
+    "search_type",
+    "users"
+  ],
+  "username": "duolingo",
+  "video_url": "https://www.tiktok.com/@techbyrena/video/7707108966790221087",
+  "results": [
+    {
+      "call": "user_info",
+      "status": "FAIL",
+      "seconds": 0.3,
+      "error_type": "KeyError",
+      "error": "'id'"
+    },
+    {
+      "call": "user_videos",
+      "status": "FAIL",
+      "seconds": 0.3,
+      "error_type": "KeyError",
+      "error": "'id'",
+      "result_before_failure": {
+        "count": 0
+      }
+    },
+    {
+      "call": "video_info_url",
+      "status": "OK",
+      "seconds": 2.0,
+      "result": {
+        "keys_sample": [
+          "AIGCDescription",
+          "CategoryType",
+          "IsAigc",
+          "ShowAIGC",
+          "author",
+          "authorStats",
+          "authorStatsV2",
+          "backendSourceEventTracking",
+          "challenges",
+          "channelTags"
+        ]
+      }
+    },
+    {
+      "call": "video_info_id",
+      "status": "FAIL",
+      "seconds": 0.0,
+      "error_type": "TypeError",
+      "error": "To call video.info() you need to set the video's url."
+    },
+    {
+      "call": "video_comments",
+      "status": "FAIL",
+      "seconds": 0.3,
+      "error_type": "EmptyResponseException",
+      "error": "None -> TikTok returned an empty response. They are detecting you're a bot, try some of these: headless=False, browser='webkit', consider using a proxy",
+      "result_before_failure": {
+        "count": 0
+      }
+    },
+    {
+      "call": "search_users",
+      "status": "FAIL",
+      "seconds": 0.3,
+      "error_type": "EmptyResponseException",
+      "error": "None -> TikTok returned an empty response. They are detecting you're a bot, try some of these: headless=False, browser='webkit', consider using a proxy",
+      "result_before_failure": {
+        "count": 0
+      }
+    },
+    {
+      "call": "search_type_item",
+      "status": "FAIL",
+      "seconds": 0.3,
+      "error_type": "EmptyResponseException",
+      "error": "None -> TikTok returned an empty response. They are detecting you're a bot, try some of these: headless=False, browser='webkit', consider using a proxy",
+      "result_before_failure": {
+        "count": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "userInfo": {
+    "user": {
+      "uniqueId": "duolingo",
+      "nickname": "Duolingo",
+      "signature": "The world's most fun way to learn",
+      "avatarLarger": {"url_list": ["https://img.example/duolingo-avatar.jpg"]},
+      "verified": true
+    },
+    "stats": {
+      "followerCount": 10000000,
+      "followingCount": 100,
+      "heartCount": 200000000,
+      "videoCount": 500
+    },
+    "shareMeta": {}
+  }
+}

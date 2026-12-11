@@ -1,0 +1,91 @@
+date: 2026-12-10T13:46:59Z
+cmd: uv run --no-project python docs/spikes/check_monid_catalog.py
+{
+  "url": "https://api.monid.ai/public/v1/endpoints?provider=sft&limit=100",
+  "http_status": 200,
+  "total_reported": 22,
+  "total_items": 22,
+  "tiktok_count": 6,
+  "tiktok_endpoints": [
+    {
+      "endpoint": "/free/tiktok/comments",
+      "provider": "sft",
+      "providerDisplayName": "Simple Free Tools",
+      "price": {
+        "type": "PER_CALL",
+        "amount": {
+          "value": 0,
+          "currency": "USD"
+        }
+      },
+      "displayDescription": "Get the comments on a TikTok video for free."
+    },
+    {
+      "endpoint": "/free/tiktok/profile",
+      "provider": "sft",
+      "providerDisplayName": "Simple Free Tools",
+      "price": {
+        "type": "PER_CALL",
+        "amount": {
+          "value": 0,
+          "currency": "USD"
+        }
+      },
+      "displayDescription": "Get a public TikTok profile for free."
+    },
+    {
+      "endpoint": "/free/tiktok/search",
+      "provider": "sft",
+      "providerDisplayName": "Simple Free Tools",
+      "price": {
+        "type": "PER_CALL",
+        "amount": {
+          "value": 0,
+          "currency": "USD"
+        }
+      },
+      "displayDescription": "Search TikTok videos for free."
+    },
+    {
+      "endpoint": "/free/tiktok/transcript",
+      "provider": "sft",
+      "providerDisplayName": "Simple Free Tools",
+      "price": {
+        "type": "PER_CALL",
+        "amount": {
+          "value": 0,
+          "currency": "USD"
+        }
+      },
+      "displayDescription": "Get a TikTok video's transcript for free."
+    },
+    {
+      "endpoint": "/free/tiktok/video",
+      "provider": "sft",
+      "providerDisplayName": "Simple Free Tools",
+      "price": {
+        "type": "PER_CALL",
+        "amount": {
+          "value": 0,
+          "currency": "USD"
+        }
+      },
+      "displayDescription": "Get a TikTok video's details for free."
+    },
+    {
+      "endpoint": "/free/tiktok/videos",
+      "provider": "sft",
+      "providerDisplayName": "Simple Free Tools",
+      "price": {
+        "type": "PER_CALL",
+        "amount": {
+          "value": 0,
+          "currency": "USD"
+        }
+      },
+      "displayDescription": "Get a TikTok account's latest videos for free."
+    }
+  ],
+  "other_platform_count": 16,
+  "free_tier_limits": "50/hour, 200/day shared by the instagram, youtube, tiktok, x, reddit and linkedin tools; 300/day shared by every sft endpoint. Per workspace. Public data only: a private, deleted or unavailable target is a 404."
+}

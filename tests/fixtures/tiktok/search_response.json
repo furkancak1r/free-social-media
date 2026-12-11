@@ -1,0 +1,26 @@
+{
+  "search_item_list": [
+    {
+      "aweme_info": {
+        "aweme_id": "7707108966790221087",
+        "desc": "getting my ultra plan moneys worth",
+        "create_time": 1794451166,
+        "author": {"unique_id": "techbyrena", "nickname": "Rena"},
+        "statistics": {"play_count": 726886, "digg_count": 101067, "comment_count": 717, "share_count": 2953},
+        "video": {"duration": 12}
+      }
+    },
+    {
+      "aweme_info": {
+        "aweme_id": "7600000000000000001",
+        "desc": "an older claude code clip",
+        "create_time": 1700000000,
+        "author": {"unique_id": "oldcreator", "nickname": "Old Creator"},
+        "statistics": {"play_count": 9999999, "digg_count": 500000, "comment_count": 4000, "share_count": 9000},
+        "video": {"duration": 30}
+      }
+    }
+  ],
+  "has_more": false,
+  "cursor": 0
+}

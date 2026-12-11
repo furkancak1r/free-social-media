@@ -1,0 +1,71 @@
+date: 2026-12-10T14:24:42Z
+cmd: uv run --no-project python docs/spikes/check_tikhub.py
+{
+  "monid_catalog": {
+    "http_status": 200,
+    "total_items": 50,
+    "providers": [
+      "apify",
+      "crawl4ai",
+      "litescrape",
+      "mrscraper",
+      "scrapecreators",
+      "sft"
+    ],
+    "tikhub_items": []
+  },
+  "tikhub_openapi": {
+    "http_status": 200,
+    "paths": {
+      "/api/v1/tiktok/app/v3/fetch_video_search_result": {
+        "present": true,
+        "query_params": [
+          "keyword",
+          "offset",
+          "count",
+          "sort_type",
+          "publish_time",
+          "region"
+        ]
+      },
+      "/api/v1/tiktok/app/v3/handler_user_profile": {
+        "present": true,
+        "query_params": [
+          "user_id",
+          "sec_user_id",
+          "unique_id"
+        ]
+      },
+      "/api/v1/tiktok/app/v3/fetch_user_post_videos": {
+        "present": true,
+        "query_params": [
+          "sec_user_id",
+          "unique_id",
+          "max_cursor",
+          "count",
+          "sort_type",
+          "region"
+        ]
+      },
+      "/api/v1/tiktok/app/v3/fetch_one_video": {
+        "present": true,
+        "query_params": [
+          "aweme_id"
+        ]
+      },
+      "/api/v1/tiktok/app/v3/fetch_video_comments": {
+        "present": true,
+        "query_params": [
+          "aweme_id",
+          "cursor",
+          "count"
+        ]
+      }
+    }
+  },
+  "tikhub_pricing_page": {
+    "http_status": 200,
+    "mentions_0.001_per_request": true,
+    "mentions_app_v3_recommended": true
+  }
+}

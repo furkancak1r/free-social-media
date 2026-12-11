@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: test (python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: astral-sh/setup-uv@v4
+      # Locked, reproducible install per matrix Python (uv.lock is
+      # committed). Only the dev extra is needed here: the whole suite
+      # is offline (fixture/fake-session tests), so the heavy
+      # tiktok/transcript extras (Playwright browsers, Whisper models)
+      # stay out of CI.
+      - run: uv sync --locked --extra dev --python ${{ matrix.python-version }}
+      # Lint gate: unused imports and syntax-level issues fail fast,
+      # before the (slower) test/build steps.
+      - run: uv run --locked --extra dev ruff check app tests scripts
+      # Coverage gate: locally measured total is 86% (offline suite);
+      # 80 leaves headroom for platform variance without letting the
+      # suite silently stop covering a module.
+      - run: uv run --locked --extra dev python -m pytest -q --cov=app --cov-fail-under=80
+      # Packaging gate: wheel/sdist must build and pass twine check, so a
+      # broken package config (e.g. missing app package) fails CI first.
+      - run: uv run --locked --extra dev python -m build
+      - run: uv run --locked --extra dev twine check dist/*
