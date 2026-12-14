@@ -9,6 +9,7 @@ Usage:
   free-social comments --id 7707108966790221087
   free-social transcript --id 7707108966790221087
   echo '{"op":"search","q":"claude code","limit":2}' | free-social batch
+  free-social login  # headed TikTok login, then saves storage_state + MS_TOKEN
 
 Output is JSON on stdout, except with --output/-o (single commands):
 the full result goes to that new file and stdout carries only a short
@@ -168,6 +169,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--port", type=int, default=8000, help="bind port (default 8000)")
     p.add_argument("--reload", action="store_true", help="dev mode: auto-reload when the app package changes")
     p.add_argument("--no-access-log", action="store_true", help="disable uvicorn access log lines (structured request logs still go to stderr)")
+
+    p = sub.add_parser("login", help="Open a headed TikTok browser, wait for you to log in, then save the session")
+    p.add_argument("--state-file", default=".free-social-state.json", help="storage_state output path (gitignored, default .free-social-state.json)")
+    p.add_argument("--env-file", default=".env", help="file to write MS_TOKEN into (default .env)")
+    p.add_argument("--no-env", action="store_true", help="do not write MS_TOKEN to the env file")
+    p.add_argument("--timeout", type=int, default=300, help="seconds to wait for the TikTok login (default 300)")
 
     p = sub.add_parser("batch", help="Read NDJSON operations from stdin, one JSON result per line")
     p.add_argument("--dry-run", action="store_true", help="validate each line without constructing a provider or calling upstream")
@@ -464,6 +471,139 @@ def _chromium_cache_present() -> bool:
         return False
 
 
+def _playwright_available() -> bool:
+    """Whether the optional ``tiktok`` extra is installed; never raises."""
+    import importlib.util
+
+    try:
+        return importlib.util.find_spec("playwright") is not None
+    except Exception:
+        return False
+
+
+def _extract_ms_token(cookies) -> str | None:
+    """The first non-empty ``msToken`` cookie value, or None."""
+    for cookie in cookies or []:
+        if isinstance(cookie, dict) and cookie.get("name") == "msToken" and cookie.get("value"):
+            return str(cookie["value"])
+    return None
+
+
+def _write_env_value(path: Path, key: str, value: str) -> None:
+    """Set ``key=value`` in an env file, preserving other lines.
+
+    Existing ``key=`` lines are replaced (duplicates dropped) and the key
+    is appended when absent. The value is never printed by callers.
+    """
+    lines = path.read_text().splitlines() if path.exists() else []
+    out: list[str] = []
+    replaced = False
+    for line in lines:
+        if line.strip().startswith(f"{key}="):
+            if not replaced:
+                out.append(f"{key}={value}")
+                replaced = True
+            continue
+        out.append(line)
+    if not replaced:
+        out.append(f"{key}={value}")
+    path.write_text("\n".join(out) + "\n")
+
+
+def _run_login(args) -> int:
+    """Headed TikTok login: wait for the user, then save the session locally.
+
+    Writes a Playwright storage_state file (gitignored) and, when the
+    ``msToken`` cookie is present, updates ``MS_TOKEN`` in the env file.
+    Secret values are never echoed; only their presence is reported.
+    """
+    if not _playwright_available():
+        err = ApiError(
+            503,
+            "playwright is not installed; run: uv sync --extra tiktok && uv run playwright install chromium",
+            "provider_unavailable",
+        )
+        print(json.dumps(err.body(), ensure_ascii=False), file=sys.stderr)
+        return 1
+    import time
+
+    from playwright.sync_api import sync_playwright
+
+    state_path = Path(args.state_file)
+    env_path = Path(args.env_file)
+    cookies: list = []
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=False)
+            context = browser.new_context()
+            page = context.new_page()
+            page.goto("https://www.tiktok.com/login")
+            print(
+                f"Log in to TikTok in the opened browser; waiting up to {args.timeout}s...",
+                file=sys.stderr,
+            )
+            deadline = time.time() + max(1, args.timeout)
+            logged_in = False
+            while time.time() < deadline:
+                if any(
+                    c.get("name") == "sessionid" and c.get("value")
+                    for c in context.cookies()
+                ):
+                    logged_in = True
+                    break
+                page.wait_for_timeout(1000)
+            if not logged_in:
+                err = ApiError(
+                    504,
+                    f"no TikTok login detected within {args.timeout}s; nothing saved",
+                    "upstream_timeout",
+                )
+                print(json.dumps(err.body(), ensure_ascii=False), file=sys.stderr)
+                return 1
+            # One search load primes the msToken the real provider expects.
+            page.goto("https://www.tiktok.com/search?q=tiktok")
+            page.wait_for_timeout(3000)
+            cookies = context.cookies()
+            context.storage_state(path=str(state_path))
+            browser.close()
+    except KeyboardInterrupt:
+        err = {"code": 499, "message": "login cancelled; nothing saved", "error": "cancelled"}
+        print(json.dumps(err, ensure_ascii=False), file=sys.stderr)
+        return 1
+    except Exception as exc:  # browser/network failure: shape it, never traceback
+        err = ApiError(502, f"login browser failed: {exc}", "upstream_error")
+        print(json.dumps(err.body(), ensure_ascii=False), file=sys.stderr)
+        return 1
+
+    try:
+        os.chmod(state_path, 0o600)
+    except OSError:
+        pass
+    ms_token = _extract_ms_token(cookies)
+    env_written = False
+    if ms_token and not args.no_env:
+        try:
+            _write_env_value(env_path, "MS_TOKEN", ms_token)
+            os.chmod(env_path, 0o600)
+            env_written = True
+        except OSError as exc:
+            print(f"warning: could not write {env_path}: {exc}", file=sys.stderr)
+    summary = {
+        "logged_in": True,
+        "state_file": str(state_path),
+        "ms_token": (
+            "written" if env_written
+            else "skipped" if args.no_env
+            else "missing" if not ms_token
+            else "write_failed"
+        ),
+        "env_file": str(env_path) if env_written else None,
+        "next": f'FREE_SOCIAL_STATE_FILE={state_path} uv run free-social search --q "..."',
+    }
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0
+
+
 def _doctor_summary() -> dict:
     """Secret-free offline diagnostics (no provider/browser/upstream).
 
@@ -676,6 +816,8 @@ def _config_summary() -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "login":
+        return _run_login(args)
     if args.command == "batch":
         return _run_batch(args)
     if args.command == "config":

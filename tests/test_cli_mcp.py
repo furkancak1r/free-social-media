@@ -421,6 +421,43 @@ def test_cli_serve_invalid_port_is_shaped_400(monkeypatch, capsys):
     assert body["code"] == 400 and body["error"] == "bad_request"
 
 
+def test_cli_login_requires_playwright(monkeypatch, capsys):
+    monkeypatch.setattr(cli, "_playwright_available", lambda: False)
+    code, out, err = run_cli(capsys, "login")
+    assert code == 1 and out == ""
+    body = json.loads(err)
+    assert body["code"] == 503 and body["error"] == "provider_unavailable"
+    assert "playwright" in body["message"]
+
+
+def test_cli_login_parser_flags():
+    import argparse
+
+    parser = cli.build_parser()
+    sub = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+    login = sub.choices["login"]
+    flags = {o for action in login._actions for o in action.option_strings}
+    assert {"--state-file", "--env-file", "--no-env", "--timeout"} <= flags
+
+
+def test_extract_ms_token():
+    assert cli._extract_ms_token(
+        [{"name": "sessionid", "value": "x"}, {"name": "msToken", "value": "tok"}]
+    ) == "tok"
+    assert cli._extract_ms_token([{"name": "msToken", "value": ""}]) is None
+    assert cli._extract_ms_token([]) is None
+    assert cli._extract_ms_token(None) is None
+
+
+def test_write_env_value_preserves_lines_and_replaces_duplicates(tmp_path):
+    env = tmp_path / ".env"
+    cli._write_env_value(env, "MS_TOKEN", "first")
+    assert env.read_text() == "MS_TOKEN=first\n"
+    env.write_text("OTHER=1\nMS_TOKEN=old\nMS_TOKEN=dup\nLAST=2\n")
+    cli._write_env_value(env, "MS_TOKEN", "new")
+    assert env.read_text() == "OTHER=1\nMS_TOKEN=new\nLAST=2\n"
+
+
 def test_cli_config_summary_effective_settings(monkeypatch, capsys):
     monkeypatch.setenv("FREE_SOCIAL_PROVIDER", "tiktokapi")
     monkeypatch.setenv("FREE_SOCIAL_CACHE", "off")

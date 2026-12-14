@@ -48,7 +48,22 @@ Gerçek sağlayıcı adımı için (mevcut fixture iskeleti için gerekmez):
 uv run playwright install chromium
 ```
 
-### MS_TOKEN alma (ilerideki gerçek sağlayıcılar için)
+### Oturum açma: `free-social login` (önerilen)
+
+Uygulama headed bir Chromium açar, sen TikTok'a giriş yaparken bekler, sonra
+ihtiyacı olan oturum bilgilerini kendisi kaydeder:
+
+```bash
+uv sync --extra tiktok
+uv run playwright install chromium
+uv run free-social login
+```
+
+- Giriş algılanınca `.free-social-state.json` (Playwright `storage_state`, `.gitignore`'da) yazılır; `msToken` cookie'si bulunduysa `.env` içindeki `MS_TOKEN` güncellenir (token değeri asla ekrana basılmaz).
+- Bekleme sınırı `--timeout` (varsayılan 300 sn); farklı dosyalar için `--state-file` / `--env-file`; `.env` yazımı istemiyorsan `--no-env`.
+- Sonra kullan: `FREE_SOCIAL_STATE_FILE=.free-social-state.json uv run free-social search --q "claude code"`
+
+### MS_TOKEN alma (manuel alternatif)
 
 1. Tarayıcınızda `tiktok.com`'a giriş yapın ve **önce bir arama yapın**
    (TikTokApi, token'ın daha önce arama yapmış olmasını ister).
