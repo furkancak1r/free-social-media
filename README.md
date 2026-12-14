@@ -65,6 +65,10 @@ transcript `source: "caption"` döner (ses transkripsiyonu değil, dürüst
 etiket). Gerçek Instagram sağlayıcısı sonraki aşamada eklenecek; diğer
 değerler şekilli 503 döner.
 
+CLI karşılıkları: `uv run free-social ig-search --q "istanbul"`,
+`ig-profile --username istanbulclips`, `ig-videos`, `ig-video`,
+`ig-comments`, `ig-transcript` (bayraklar TikTok komutlarıyla aynıdır).
+
 ## İçindekiler
 
 - [Kurulum](#kurulum)

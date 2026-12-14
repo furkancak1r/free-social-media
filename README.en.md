@@ -66,6 +66,10 @@ transcript returns `source: "caption"` (honest label: captions, not audio
 transcription). The real Instagram provider comes in a later stage; other
 values return a shaped 503.
 
+CLI mirrors: `uv run free-social ig-search --q "istanbul"`,
+`ig-profile --username istanbulclips`, `ig-videos`, `ig-video`,
+`ig-comments`, `ig-transcript` (same flags as the TikTok commands).
+
 ## Table of contents
 
 - [Installation](#installation)

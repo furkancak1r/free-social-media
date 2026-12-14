@@ -145,6 +145,78 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-cache", action="store_true", help="bypass disk TTL cache and fetch fresh")
     p.add_argument("--output", "-o", default=None, help="write result JSON to this file instead of stdout (refuses to overwrite)")
 
+    # Instagram mirrors: same flags as the tiktok commands above, routed to
+    # the instagram provider (FREE_SOCIAL_INSTAGRAM_PROVIDER, fixture default).
+    def _add_common_tail(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--json", action="store_true")
+        p.add_argument("--no-cache", action="store_true", help="bypass disk TTL cache and fetch fresh")
+        p.add_argument("--output", "-o", default=None, help="write result JSON to this file instead of stdout (refuses to overwrite)")
+
+    p = sub.add_parser("ig-search", help="Search Instagram posts")
+    p.add_argument("--q", required=True)
+    p.add_argument("--publish-window", default="30d")
+    p.add_argument("--sort", default="most_liked")
+    p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--region", default="US")
+    p.add_argument("--offset", type=int, default=0)
+    p.add_argument("--min-likes", type=int, default=0)
+    p.add_argument("--exclude-authors", default=None)
+    p.add_argument("--hashtag", default=None)
+    p.add_argument("--dedupe-authors", action="store_true")
+    p.add_argument("--created-after", default=None)
+    p.add_argument("--created-before", default=None)
+    p.add_argument("--min-duration-ms", type=int, default=0)
+    p.add_argument("--max-likes", type=int, default=None)
+    p.add_argument("--max-shares", type=int, default=None)
+    _add_common_tail(p)
+
+    p = sub.add_parser("ig-profile", help="Public Instagram profile")
+    p.add_argument("--username", required=True)
+    _add_common_tail(p)
+
+    p = sub.add_parser("ig-videos", help="Account's Instagram posts")
+    p.add_argument("--username", required=True)
+    p.add_argument("--limit", type=int, default=10)
+    p.add_argument("--cursor", default=None)
+    p.add_argument("--sort", default=None)
+    p.add_argument("--publish-window", default="all")
+    p.add_argument("--min-duration-ms", type=int, default=None)
+    p.add_argument("--max-duration-ms", type=int, default=None)
+    p.add_argument("--hashtag", default=None)
+    _add_common_tail(p)
+
+    p = sub.add_parser("ig-video", help="Single Instagram post")
+    _add_ref_args(p)
+    _add_common_tail(p)
+
+    p = sub.add_parser("ig-comments", help="Instagram post comments")
+    _add_ref_args(p)
+    p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--cursor", default=None)
+    p.add_argument("--reply-to", default=None)
+    p.add_argument("--sort", default=None)
+    p.add_argument("--exclude-authors", default=None)
+    p.add_argument("--hashtag", default=None)
+    p.add_argument("--min-replies", type=int, default=0)
+    p.add_argument("--max-likes", type=int, default=None)
+    _add_common_tail(p)
+
+    p = sub.add_parser("ig-transcript", help="Instagram post transcript (caption-derived)")
+    _add_ref_args(p)
+    p.add_argument("--language", default="en")
+    p.add_argument("--format", default="json", choices=["json", "srt", "vtt", "text"])
+    p.add_argument("--from-ms", type=int, default=None)
+    p.add_argument("--to-ms", type=int, default=None)
+    p.add_argument("--max-chars", type=int, default=None)
+    p.add_argument("--whisper-model", default=None)
+    p.add_argument("--translate", default=None, choices=["en"])
+    p.add_argument("--word-timestamps", action="store_true")
+    p.add_argument("--merge-gap-ms", type=int, default=None)
+    p.add_argument("--vad-filter", action="store_true")
+    p.add_argument("--min-segment-chars", type=int, default=None)
+    p.add_argument("--dedupe-segments", action="store_true")
+    _add_common_tail(p)
+
     p = sub.add_parser("cache-prune", help="Delete expired disk-cache entries and print a JSON summary")
     p.add_argument("--json", action="store_true")
 
@@ -224,7 +296,21 @@ def _param_flag(params: dict, name: str) -> bool:
     raise bad_request(f"{name} must be a boolean")
 
 
-def _run_op(prov, op: str, params: dict) -> dict:
+def _parse_ref_for(platform: str, url, item_id):
+    """Resolve (id, canonical_url) per platform.
+
+    TikTok refs go through the strict parse_video_ref (numeric ids,
+    tiktok.com URLs, short links); Instagram accepts a bare shortcode or
+    a /p/ or /reel/ URL and lets its provider validate further.
+    """
+    if platform == "instagram":
+        if not url and not item_id:
+            raise bad_request("url or id is required")
+        return str(item_id or ""), url
+    return parse_video_ref(url, item_id)
+
+
+def _run_op(prov, op: str, params: dict, platform: str = "tiktok") -> dict:
     """Execute one operation against an already-effective provider."""
     if op == "search":
         q = _param_str(params, "q")
@@ -246,17 +332,17 @@ def _run_op(prov, op: str, params: dict) -> dict:
         return prov.videos(clean_username(_param_str(params, "username")), limit=limit, cursor=_param_str(params, "cursor"), sort=_param_str(params, "sort"), publish_window=_param_str(params, "publish_window", "all") or "all", min_duration_ms=_param_int(params, "min_duration_ms", None), max_duration_ms=_param_int(params, "max_duration_ms", None), hashtag=_param_str(params, "hashtag"))
     if op == "video":
         url = _param_str(params, "url")
-        vid, canonical = parse_video_ref(url, _param_str(params, "id"))
+        vid, canonical = _parse_ref_for(platform, url, _param_str(params, "id"))
         return prov.video(vid, canonical or url)
     if op == "comments":
         limit = _param_int(params, "limit", 20)
         validate_limit(limit, maximum=COMMENTS_DEFAULT_MAX)
         url = _param_str(params, "url")
-        vid, canonical = parse_video_ref(url, _param_str(params, "id"))
+        vid, canonical = _parse_ref_for(platform, url, _param_str(params, "id"))
         return prov.comments(vid, canonical or url, limit=limit, cursor=_param_str(params, "cursor"), reply_to=_param_str(params, "reply_to"), sort=_param_str(params, "sort"), exclude_authors=_param_str(params, "exclude_authors"), hashtag=_param_str(params, "hashtag"), min_replies=_param_int(params, "min_replies", 0), max_likes=_param_int(params, "max_likes", None))
     if op == "transcript":
         url = _param_str(params, "url")
-        vid, canonical = parse_video_ref(url, _param_str(params, "id"))
+        vid, canonical = _parse_ref_for(platform, url, _param_str(params, "id"))
         language = _param_str(params, "language", "en") or "en"
         return prov.transcript(
             vid, canonical or url, language=language,
@@ -886,10 +972,17 @@ def main(argv: list[str] | None = None) -> int:
         err = bad_request(f"output file already exists: {output}")
         print(json.dumps(err.body(), ensure_ascii=False), file=sys.stderr)
         return 1
+    # ig-* commands are the Instagram mirrors of the base ops: same params,
+    # same output/error handling, but the instagram provider namespace.
+    platform = "tiktok"
+    command = args.command
+    if command.startswith("ig-"):
+        platform = "instagram"
+        command = command[3:]
     prov = None
     try:
-        prov = get_provider(use_cache=not getattr(args, "no_cache", False))
-        result = _run_op(prov, args.command, vars(args))
+        prov = get_provider(use_cache=not getattr(args, "no_cache", False), platform=platform)
+        result = _run_op(prov, command, vars(args), platform=platform)
     except ApiError as exc:
         print(json.dumps(exc.body(), ensure_ascii=False), file=sys.stderr)
         return 1

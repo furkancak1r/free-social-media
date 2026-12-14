@@ -1,10 +1,19 @@
 """Instagram layer tests (networkless, fixture provider)."""
+import json
+
 from fastapi.testclient import TestClient
 
+from app import cli
 from app.main import app, create_app
 
 client = TestClient(app)
 BASE = "/free/instagram"
+
+
+def run_cli(capsys, *args):
+    code = cli.main(list(args))
+    captured = capsys.readouterr()
+    return code, captured.out, captured.err
 
 
 def test_instagram_search_is_deterministic_and_shaped():
@@ -114,6 +123,40 @@ def test_instagram_routes_listed_in_endpoints():
     routes = client.get("/endpoints").json()["endpoints"]
     for op in ("search", "profile", "videos", "video", "comments", "transcript"):
         assert f"{BASE}/{op}" in routes
+
+
+def test_cli_instagram_commands(capsys):
+    code, out, err = run_cli(capsys, "ig-profile", "--username", "istanbulclips", "--json")
+    assert code == 0 and err == ""
+    body = json.loads(out)
+    assert body["provider"] == "instagram-fixture" and body["username"] == "istanbulclips"
+
+    code, out, err = run_cli(capsys, "ig-search", "--q", "istanbul", "--limit", "2", "--json")
+    assert code == 0 and err == ""
+    assert json.loads(out)["count"] == 2
+
+    code, out, err = run_cli(capsys, "ig-videos", "--username", "istanbulclips", "--limit", "3", "--json")
+    assert code == 0 and err == ""
+    assert json.loads(out)["count"] == 3
+
+    code, out, err = run_cli(capsys, "ig-video", "--url", "https://www.instagram.com/p/Cabcdef1234/", "--json")
+    assert code == 0 and err == ""
+    assert json.loads(out)["id"] == "Cabcdef1234"
+
+    code, out, err = run_cli(capsys, "ig-comments", "--id", "Cabcdef1234", "--limit", "2", "--json")
+    assert code == 0 and err == ""
+    assert json.loads(out)["count"] == 2
+
+    code, out, err = run_cli(capsys, "ig-transcript", "--id", "Cabcdef1234", "--json")
+    assert code == 0 and err == ""
+    assert json.loads(out)["source"] == "caption"
+
+
+def test_cli_instagram_ref_required_is_shaped_400(capsys):
+    code, out, err = run_cli(capsys, "ig-video")
+    assert code == 1 and out == ""
+    body = json.loads(err)
+    assert body["code"] == 400 and body["error"] == "bad_request"
 
 
 def test_instagram_unknown_provider_returns_503(monkeypatch):
