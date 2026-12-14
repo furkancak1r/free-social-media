@@ -58,8 +58,8 @@ The error body is identical across interfaces: `{"code": <http>, "message": ...,
 ### Instagram (stage 1: fixture)
 
 The same 6 operations are also served under `/free/instagram/*`: `search`,
-`profile`, `videos`, `video`, `comments`, `transcript` (e.g.
-`GET /free/instagram/profile?username=istanbulclips`). Only the networkless
+`profile`, `videos`, `video`, `comments`, `transcript` (GET + POST with the
+same fields; e.g. `GET /free/instagram/profile?username=istanbulclips`). Only the networkless
 `fixture` provider is supported so far (`FREE_SOCIAL_INSTAGRAM_PROVIDER=fixture`,
 the default): responses are tagged `"provider": "instagram-fixture"` and
 transcript returns `source: "caption"` (honest label: captions, not audio

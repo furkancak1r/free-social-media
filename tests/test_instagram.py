@@ -87,6 +87,29 @@ def test_instagram_transcript_is_caption_sourced():
     assert body["segment_count"] == len(body["segments"])
 
 
+def test_instagram_post_aliases_match_get():
+    cases = [
+        ("search", {"q": "istanbul", "limit": 3}, {"q": "istanbul", "limit": 3}),
+        ("profile", {"username": "istanbulclips"}, {"username": "istanbulclips"}),
+        ("videos", {"username": "istanbulclips", "limit": 4}, {"username": "istanbulclips", "limit": 4}),
+        ("video", {"id": "Cabcdef1234"}, {"id": "Cabcdef1234"}),
+        ("comments", {"id": "Cabcdef1234", "limit": 3}, {"id": "Cabcdef1234", "limit": 3}),
+        ("transcript", {"id": "Cabcdef1234"}, {"id": "Cabcdef1234"}),
+    ]
+    for op, payload, params in cases:
+        get_body = client.get(f"{BASE}/{op}", params=params).json()
+        post_body = client.post(f"{BASE}/{op}", json=payload).json()
+        assert post_body == get_body, op
+
+
+def test_instagram_post_invalid_body_is_shaped_400():
+    r = client.post(f"{BASE}/profile", json={"username": ""})
+    assert r.status_code == 400
+    assert r.json()["error"] == "bad_request"
+    r = client.post(f"{BASE}/search", json={"q": ""})
+    assert r.status_code == 400
+
+
 def test_instagram_routes_listed_in_endpoints():
     routes = client.get("/endpoints").json()["endpoints"]
     for op in ("search", "profile", "videos", "video", "comments", "transcript"):

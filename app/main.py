@@ -899,7 +899,7 @@ def create_app(provider: TikTokProvider | None = None) -> FastAPI:
         return ieff(no_cache).transcript(str(id or ""), url, language=language or "en", format=format, from_ms=from_ms, to_ms=to_ms, max_chars=max_chars, whisper_model=whisper_model, translate=translate, word_timestamps=word_timestamps, merge_gap_ms=merge_gap_ms, vad_filter=vad_filter, min_segment_chars=min_segment_chars, dedupe_segments=dedupe_segments)
 
     @app.get("/free/instagram/search", response_model=SearchResponse)
-    def instagram_search(q: str | None = None, publish_window: str = "all", sort: str = "most_liked", limit: int = 20, region: str = "US", offset: int = 0, min_likes: int = 0, exclude_authors: str | None = None, hashtag: str | None = None, dedupe_authors: bool = False, created_after: str | None = None, created_before: str | None = None, min_duration_ms: int = 0, max_likes: int | None = None, max_shares: int | None = None, fields: str | None = None, no_cache: bool = False):
+    def instagram_search(q: str | None = None, publish_window: str = "30d", sort: str = "most_liked", limit: int = 20, region: str = "US", offset: int = 0, min_likes: int = 0, exclude_authors: str | None = None, hashtag: str | None = None, dedupe_authors: bool = False, created_after: str | None = None, created_before: str | None = None, min_duration_ms: int = 0, max_likes: int | None = None, max_shares: int | None = None, fields: str | None = None, no_cache: bool = False):
         result = _ido_search(q, publish_window, sort, limit, region, no_cache, offset=offset, min_likes=min_likes, exclude_authors=exclude_authors, hashtag=hashtag, dedupe_authors=dedupe_authors, created_after=created_after, created_before=created_before, min_duration_ms=min_duration_ms, max_likes=max_likes, max_shares=max_shares)
         if fields is not None:
             return JSONResponse(content=_project_fields(
@@ -943,6 +943,83 @@ def create_app(provider: TikTokProvider | None = None) -> FastAPI:
                 result, fields, top_fields=CommentsResponse.model_fields, item_fields_allowed=Comment.model_fields,
             ))
         return result
+
+    @app.post("/free/instagram/search", response_model=SearchResponse)
+    def instagram_search_post(payload: SearchRequest | None = Body(default=None)):
+        p = payload or SearchRequest()
+        return _ido_search(
+            p.q,
+            p.publish_window or "all",
+            p.sort or "most_liked",
+            p.limit if p.limit is not None else 20,
+            p.region or "US",
+            p.no_cache,
+            offset=p.offset if p.offset is not None else 0,
+            min_likes=p.min_likes if p.min_likes is not None else 0,
+            exclude_authors=p.exclude_authors,
+            hashtag=p.hashtag,
+            dedupe_authors=p.dedupe_authors,
+            created_after=p.created_after,
+            created_before=p.created_before,
+            min_duration_ms=p.min_duration_ms if p.min_duration_ms is not None else 0,
+            max_likes=p.max_likes,
+            max_shares=p.max_shares,
+        )
+
+    @app.post("/free/instagram/profile", response_model=ProfileResponse)
+    def instagram_profile_post(payload: ProfileRequest | None = Body(default=None)):
+        p = payload or ProfileRequest()
+        return _ido_profile(p.username, p.no_cache)
+
+    @app.post("/free/instagram/videos", response_model=VideosResponse)
+    def instagram_videos_post(payload: VideosRequest | None = Body(default=None)):
+        p = payload or VideosRequest()
+        return _ido_videos(
+            p.username,
+            p.limit if p.limit is not None else 10,
+            p.cursor,
+            p.no_cache,
+            sort=p.sort,
+            publish_window=p.publish_window or "all",
+            min_duration_ms=p.min_duration_ms,
+            max_duration_ms=p.max_duration_ms,
+            hashtag=p.hashtag,
+        )
+
+    @app.post("/free/instagram/video", response_model=VideoResponse)
+    def instagram_video_post(payload: VideoRequest | None = Body(default=None)):
+        p = payload or VideoRequest()
+        return _ido_video(p.url, p.id, p.no_cache)
+
+    @app.post("/free/instagram/comments", response_model=CommentsResponse, response_model_exclude_none=True)
+    def instagram_comments_post(payload: CommentsRequest | None = Body(default=None)):
+        p = payload or CommentsRequest()
+        return _ido_comments(
+            p.url,
+            p.id,
+            p.limit if p.limit is not None else 20,
+            p.cursor,
+            p.no_cache,
+            reply_to=p.reply_to,
+            sort=p.sort,
+            exclude_authors=p.exclude_authors,
+            hashtag=p.hashtag,
+            min_replies=p.min_replies if p.min_replies is not None else 0,
+            max_likes=p.max_likes,
+        )
+
+    @app.post("/free/instagram/transcript", response_model=TranscriptResponse, response_model_exclude_none=True)
+    def instagram_transcript_post(request: Request, payload: TranscriptRequest | None = Body(default=None)):
+        p = payload or TranscriptRequest()
+        effective = p.language or _accept_language(request)
+        return _ido_transcript(
+            p.url, p.id, effective, p.format, p.no_cache,
+            from_ms=p.from_ms, to_ms=p.to_ms, max_chars=p.max_chars,
+            whisper_model=p.whisper_model, translate=p.translate,
+            word_timestamps=p.word_timestamps, merge_gap_ms=p.merge_gap_ms,
+            vad_filter=p.vad_filter, min_segment_chars=p.min_segment_chars,
+            dedupe_segments=p.dedupe_segments,
+        )
 
     @app.get("/free/instagram/transcript", response_model=TranscriptResponse, response_model_exclude_none=True)
     def instagram_transcript(request: Request, response: Response, url: str | None = None, id: str | None = None, language: str | None = None, format: str = "json", from_ms: int | None = None, to_ms: int | None = None, max_chars: int | None = None, whisper_model: str | None = None, translate: str | None = None, word_timestamps: bool = False, merge_gap_ms: int | None = None, vad_filter: bool = False, min_segment_chars: int | None = None, dedupe_segments: bool = False, fields: str | None = None, no_cache: bool = False):

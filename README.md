@@ -57,7 +57,7 @@ Hata gövdesi her arayüzde aynı: `{"code": <http>, "message": ..., "error": ..
 ### Instagram (1. aşama: fixture)
 
 `/free/instagram/*` altında da aynı 6 işlem var: `search`, `profile`,
-`videos`, `video`, `comments`, `transcript` (örn.
+`videos`, `video`, `comments`, `transcript` (GET + aynı alanlarla POST; örn.
 `GET /free/instagram/profile?username=istanbulclips`). Şu an yalnızca ağsız
 `fixture` sağlayıcı desteklenir (`FREE_SOCIAL_INSTAGRAM_PROVIDER=fixture`,
 varsayılan): cevaplar `"provider": "instagram-fixture"` ile işaretlenir ve
