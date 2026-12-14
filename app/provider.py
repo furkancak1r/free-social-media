@@ -1281,9 +1281,13 @@ def get_provider(*, use_cache: bool = True, platform: str = "tiktok") -> TikTokP
             from app.x_fixture import XFixtureProvider
 
             inner: TikTokProvider = XFixtureProvider()
+        elif kind in ("x", "twitter"):
+            from app.x_provider import XProvider
+
+            inner = XProvider()
         else:
             raise provider_unavailable(
-                f"provider '{kind}' is not implemented for x yet; available: fixture"
+                f"provider '{kind}' is not implemented for x yet; available: fixture, x"
             )
     elif platform == "instagram":
         kind = os.environ.get("FREE_SOCIAL_INSTAGRAM_PROVIDER", "fixture").strip().lower() or "fixture"
