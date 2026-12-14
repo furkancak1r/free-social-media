@@ -68,6 +68,8 @@ değerler şekilli 503 döner.
 CLI karşılıkları: `uv run free-social ig-search --q "istanbul"`,
 `ig-profile --username istanbulclips`, `ig-videos`, `ig-video`,
 `ig-comments`, `ig-transcript` (bayraklar TikTok komutlarıyla aynıdır).
+MCP karşılıkları: `instagram_search`, `instagram_profile`, `instagram_videos`,
+`instagram_video`, `instagram_comments`, `instagram_transcript`.
 
 ## İçindekiler
 

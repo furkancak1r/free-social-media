@@ -159,6 +159,27 @@ def test_cli_instagram_ref_required_is_shaped_400(capsys):
     assert body["code"] == 400 and body["error"] == "bad_request"
 
 
+def test_mcp_instagram_tools_are_callable(monkeypatch):
+    from app import mcp
+
+    monkeypatch.setenv("FREE_SOCIAL_INSTAGRAM_PROVIDER", "fixture")
+    monkeypatch.setattr(mcp, "_INSTAGRAM_PROVIDER", None)
+    resp = mcp.handle({
+        "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+        "params": {"name": "instagram_profile", "arguments": {"username": "istanbulclips"}},
+    })
+    assert resp["result"]["isError"] is False
+    payload = json.loads(resp["result"]["content"][0]["text"])
+    assert payload["provider"] == "instagram-fixture"
+    assert payload["username"] == "istanbulclips"
+    # The lenient Instagram ref parser accepts a bare shortcode over MCP too.
+    resp = mcp.handle({
+        "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+        "params": {"name": "instagram_video", "arguments": {"id": "Cabcdef1234"}},
+    })
+    assert json.loads(resp["result"]["content"][0]["text"])["id"] == "Cabcdef1234"
+
+
 def test_instagram_unknown_provider_returns_503(monkeypatch):
     monkeypatch.setenv("FREE_SOCIAL_INSTAGRAM_PROVIDER", "bogus")
     # create_app() itself must not raise; the 503 surfaces per request.

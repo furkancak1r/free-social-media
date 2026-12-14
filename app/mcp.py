@@ -19,7 +19,7 @@ from app.provider import (
     VIDEOS_MAX,
     clean_username,
     get_provider,
-    parse_video_ref,
+    parse_platform_ref,
     validate_limit,
     validate_publish_window,
     validate_sort,
@@ -158,6 +158,18 @@ TOOLS = [
         },
     },
 ]
+
+# Instagram mirrors of the same 6 tools: identical schemas, platform wording.
+for _tiktok_tool in [t for t in TOOLS if t["name"].startswith("tiktok_")]:
+    _ig_tool = json.loads(json.dumps(_tiktok_tool))
+    _ig_tool["name"] = "instagram_" + _tiktok_tool["name"][len("tiktok_"):]
+    _ig_tool["description"] = _ig_tool["description"].replace("TikTok", "Instagram")
+    _ig_props = _ig_tool["inputSchema"]["properties"]
+    if "url" in _ig_props:
+        _ig_props["url"]["description"] = "Instagram post URL (/p/ or /reel/)"
+    if "id" in _ig_props:
+        _ig_props["id"]["description"] = "Instagram shortcode (or pass url)"
+    TOOLS.append(_ig_tool)
 
 TOOL_NAMES = [t["name"] for t in TOOLS]
 
@@ -626,7 +638,9 @@ def _endpoints_catalog() -> dict:
     return {
         "server": SERVER_INFO,
         "provider": {"name": name, "session": session},
-        "endpoints": [f"/free/tiktok/{t['name'].removeprefix('tiktok_')}" for t in TOOLS],
+        "endpoints": [
+            "/free/{}/{}".format(*t["name"].split("_", 1)) for t in TOOLS
+        ],
         "tools": [
             {
                 "name": t["name"],
@@ -640,21 +654,30 @@ def _endpoints_catalog() -> dict:
 
 
 _PROVIDER = None
+_INSTAGRAM_PROVIDER = None
 
 
-def _get_provider():
-    # One provider (disk cache + single browser session) per server process.
-    global _PROVIDER
+def _get_provider(platform: str = "tiktok"):
+    # One provider (disk cache + single browser session) per platform per
+    # server process.
+    global _PROVIDER, _INSTAGRAM_PROVIDER
+    if platform == "instagram":
+        if _INSTAGRAM_PROVIDER is None:
+            _INSTAGRAM_PROVIDER = get_provider(platform="instagram")
+        return _INSTAGRAM_PROVIDER
     if _PROVIDER is None:
         _PROVIDER = get_provider()
     return _PROVIDER
 
 
 def _call_tool(name: str, arguments: dict) -> dict:
-    prov = _get_provider()
+    platform, _, op = name.partition("_")
+    if platform not in ("tiktok", "instagram"):
+        raise bad_request(f"unknown tool: {name}")
+    prov = _get_provider(platform)
     if arguments.pop("no_cache", False) and hasattr(prov, "bypass"):
         prov = prov.bypass()
-    if name == "tiktok_search":
+    if op == "search":
         q = arguments.get("q")
         if not q or not str(q).strip():
             raise bad_request("q is required")
@@ -665,20 +688,20 @@ def _call_tool(name: str, arguments: dict) -> dict:
         validate_sort(sort)
         validate_limit(limit, maximum=SEARCH_MAX)
         return prov.search(str(q).strip(), publish_window=publish_window, sort=sort, limit=limit, region=str(arguments.get("region", "US")), offset=arguments.get("offset", 0), min_likes=arguments.get("min_likes", 0), exclude_authors=arguments.get("exclude_authors"), hashtag=arguments.get("hashtag"), dedupe_authors=arguments.get("dedupe_authors", False), created_after=arguments.get("created_after"), created_before=arguments.get("created_before"), min_duration_ms=arguments.get("min_duration_ms", 0), max_likes=arguments.get("max_likes"), max_shares=arguments.get("max_shares"))
-    if name == "tiktok_profile":
+    if op == "profile":
         return prov.profile(clean_username(arguments.get("username")))
-    if name == "tiktok_videos":
+    if op == "videos":
         validate_limit(int(arguments.get("limit", 10)), maximum=VIDEOS_MAX)
         return prov.videos(clean_username(arguments.get("username")), limit=int(arguments.get("limit", 10)), cursor=arguments.get("cursor"), sort=arguments.get("sort"), publish_window=str(arguments.get("publish_window") or "all"), min_duration_ms=arguments.get("min_duration_ms"), max_duration_ms=arguments.get("max_duration_ms"), hashtag=arguments.get("hashtag"))
-    if name == "tiktok_video":
-        vid, canonical = parse_video_ref(arguments.get("url"), arguments.get("id"))
+    if op == "video":
+        vid, canonical = parse_platform_ref(platform, arguments.get("url"), arguments.get("id"))
         return prov.video(vid, canonical or arguments.get("url"))
-    if name == "tiktok_comments":
+    if op == "comments":
         validate_limit(int(arguments.get("limit", 20)), maximum=COMMENTS_DEFAULT_MAX)
-        vid, canonical = parse_video_ref(arguments.get("url"), arguments.get("id"))
+        vid, canonical = parse_platform_ref(platform, arguments.get("url"), arguments.get("id"))
         return prov.comments(vid, canonical or arguments.get("url"), limit=int(arguments.get("limit", 20)), cursor=arguments.get("cursor"), reply_to=arguments.get("reply_to"), sort=arguments.get("sort"), exclude_authors=arguments.get("exclude_authors"), hashtag=arguments.get("hashtag"), min_replies=arguments.get("min_replies", 0), max_likes=arguments.get("max_likes"))
-    if name == "tiktok_transcript":
-        vid, canonical = parse_video_ref(arguments.get("url"), arguments.get("id"))
+    if op == "transcript":
+        vid, canonical = parse_platform_ref(platform, arguments.get("url"), arguments.get("id"))
         return prov.transcript(
             vid, canonical or arguments.get("url"),
             language=str(arguments.get("language") or "en"), format=str(arguments.get("format") or "json"),
@@ -826,8 +849,9 @@ def main() -> int:
         if response is not None:
             sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
             sys.stdout.flush()
-    if _PROVIDER is not None and hasattr(_PROVIDER, "close"):
-        _PROVIDER.close()
+    for _prov in (_PROVIDER, _INSTAGRAM_PROVIDER):
+        if _prov is not None and hasattr(_prov, "close"):
+            _prov.close()
     return 0
 
 

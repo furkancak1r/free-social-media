@@ -31,6 +31,7 @@ from app.provider import (
     get_provider,
     normalize_reply_to,
     parse_cursor,
+    parse_platform_ref,
     parse_video_ref,
     validate_comment_sort,
     validate_exclude_authors,
@@ -296,20 +297,6 @@ def _param_flag(params: dict, name: str) -> bool:
     raise bad_request(f"{name} must be a boolean")
 
 
-def _parse_ref_for(platform: str, url, item_id):
-    """Resolve (id, canonical_url) per platform.
-
-    TikTok refs go through the strict parse_video_ref (numeric ids,
-    tiktok.com URLs, short links); Instagram accepts a bare shortcode or
-    a /p/ or /reel/ URL and lets its provider validate further.
-    """
-    if platform == "instagram":
-        if not url and not item_id:
-            raise bad_request("url or id is required")
-        return str(item_id or ""), url
-    return parse_video_ref(url, item_id)
-
-
 def _run_op(prov, op: str, params: dict, platform: str = "tiktok") -> dict:
     """Execute one operation against an already-effective provider."""
     if op == "search":
@@ -332,17 +319,17 @@ def _run_op(prov, op: str, params: dict, platform: str = "tiktok") -> dict:
         return prov.videos(clean_username(_param_str(params, "username")), limit=limit, cursor=_param_str(params, "cursor"), sort=_param_str(params, "sort"), publish_window=_param_str(params, "publish_window", "all") or "all", min_duration_ms=_param_int(params, "min_duration_ms", None), max_duration_ms=_param_int(params, "max_duration_ms", None), hashtag=_param_str(params, "hashtag"))
     if op == "video":
         url = _param_str(params, "url")
-        vid, canonical = _parse_ref_for(platform, url, _param_str(params, "id"))
+        vid, canonical = parse_platform_ref(platform, url, _param_str(params, "id"))
         return prov.video(vid, canonical or url)
     if op == "comments":
         limit = _param_int(params, "limit", 20)
         validate_limit(limit, maximum=COMMENTS_DEFAULT_MAX)
         url = _param_str(params, "url")
-        vid, canonical = _parse_ref_for(platform, url, _param_str(params, "id"))
+        vid, canonical = parse_platform_ref(platform, url, _param_str(params, "id"))
         return prov.comments(vid, canonical or url, limit=limit, cursor=_param_str(params, "cursor"), reply_to=_param_str(params, "reply_to"), sort=_param_str(params, "sort"), exclude_authors=_param_str(params, "exclude_authors"), hashtag=_param_str(params, "hashtag"), min_replies=_param_int(params, "min_replies", 0), max_likes=_param_int(params, "max_likes", None))
     if op == "transcript":
         url = _param_str(params, "url")
-        vid, canonical = _parse_ref_for(platform, url, _param_str(params, "id"))
+        vid, canonical = parse_platform_ref(platform, url, _param_str(params, "id"))
         language = _param_str(params, "language", "en") or "en"
         return prov.transcript(
             vid, canonical or url, language=language,

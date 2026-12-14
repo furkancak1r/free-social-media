@@ -27,6 +27,10 @@ TikTok, ByteDance or any other company; trademarks belong to their owners.
 | `tiktok_comments` | `comments` | `/free/tiktok/comments` | `url` or `id`; optional `limit` (local default 20, max 50) |
 | `tiktok_transcript` | `transcript` | `/free/tiktok/transcript` | `url` or `id`; optional `language` (default `en`, or `auto`) |
 
+The same 6 tools exist for Instagram as `instagram_*` (`ig-*` in the CLI,
+`/free/instagram/*` over HTTP); its provider is selected with
+`FREE_SOCIAL_INSTAGRAM_PROVIDER` and is fixture-only so far.
+
 Normalized video object everywhere:
 `id, url, author{username,nickname}, caption, likes, comments, shares, views, duration_ms, created_at, music{title,author}`.
 Profile responses include `avatar_url`.

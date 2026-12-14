@@ -1246,6 +1246,20 @@ def normalize_reply_to(value) -> str | None:
     return text
 
 
+def parse_platform_ref(platform: str, url, item_id):
+    """Resolve (id, canonical_url) per platform.
+
+    TikTok refs go through the strict parse_video_ref (numeric ids,
+    tiktok.com URLs, short links); Instagram accepts a bare shortcode or
+    a /p/ or /reel/ URL and lets its provider validate further.
+    """
+    if platform == "instagram":
+        if not url and not item_id:
+            raise bad_request("url or id is required")
+        return str(item_id or ""), url
+    return parse_video_ref(url, item_id)
+
+
 def validate_limit(value: int, *, maximum: int, field: str = "limit") -> int:
     if value < 1 or value > maximum:
         raise bad_request(f"{field} must be between 1 and {maximum}")

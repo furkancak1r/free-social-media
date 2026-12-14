@@ -69,6 +69,8 @@ values return a shaped 503.
 CLI mirrors: `uv run free-social ig-search --q "istanbul"`,
 `ig-profile --username istanbulclips`, `ig-videos`, `ig-video`,
 `ig-comments`, `ig-transcript` (same flags as the TikTok commands).
+MCP mirrors: `instagram_search`, `instagram_profile`, `instagram_videos`,
+`instagram_video`, `instagram_comments`, `instagram_transcript`.
 
 ## Table of contents
 
