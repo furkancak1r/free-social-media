@@ -84,6 +84,7 @@ def validate_config() -> list[str]:
 
     _check_bool(errors, "TIKTOK_HEADLESS")
     _check_bool(errors, "TIKTOK_HEADED_FALLBACK")
+    _check_bool(errors, "TIKTOK_HIDDEN_WINDOW")
 
     backend = os.environ.get("WHISPER_BACKEND", "").strip().lower()
     if backend and backend not in ("auto", "mlx", "faster"):

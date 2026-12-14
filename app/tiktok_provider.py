@@ -549,6 +549,17 @@ def _headed_fallback_enabled() -> bool:
     return value not in ("0", "false", "no", "off")
 
 
+def _hidden_window_from_env() -> bool:
+    """TIKTOK_HIDDEN_WINDOW: unset/0 -> normal headed window; 1/true -> off-screen.
+
+    Headed sessions pass bot checks more reliably than headless ones, so this
+    keeps the headed benefits while parking the window far off-screen. The
+    Dock icon may still appear briefly on macOS.
+    """
+    value = os.environ.get("TIKTOK_HIDDEN_WINDOW", "").strip().lower()
+    return value in ("1", "true", "yes", "on")
+
+
 def _state_file_path() -> str | None:
     """FREE_SOCIAL_STATE_FILE: existing Playwright storage_state path or None.
 
@@ -638,6 +649,11 @@ class TikTokApiProvider:
         state_file = _state_file_path()
         if state_file:
             context_options["storage_state"] = state_file
+        browser_args = (
+            ["--window-position=-32000,-32000", "--window-size=1280,800"]
+            if not headless and _hidden_window_from_env()
+            else None
+        )
         try:
             await api.create_sessions(
                 ms_tokens=[token] if token else None,
@@ -646,6 +662,7 @@ class TikTokApiProvider:
                 browser=_browser_from_env(),
                 headless=headless,
                 context_options=context_options,
+                override_browser_args=browser_args,
             )
         except EmptyResponseException:
             raise

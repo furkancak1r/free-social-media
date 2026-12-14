@@ -734,6 +734,7 @@ def test_search_region_without_browser_handle_fails_shaped(monkeypatch):
 def test_search_headed_recovery_recreates_session_headed(monkeypatch):
     monkeypatch.delenv("FREE_SOCIAL_STATE_FILE", raising=False)
     monkeypatch.delenv("TIKTOK_HEADLESS", raising=False)
+    monkeypatch.setenv("TIKTOK_HIDDEN_WINDOW", "1")
     monkeypatch.delenv("MS_TOKEN", raising=False)
     item_resp = _FakeResp("https://www.tiktok.com/api/search/general/full/?aid=1",
                           {"data": [{"type": 1, "item": {"aweme_id": "42", "desc": "headed"}}]})
@@ -747,6 +748,12 @@ def test_search_headed_recovery_recreates_session_headed(monkeypatch):
     assert out["items"][0]["id"] == "42"
     assert api1.create_kwargs["headless"] is True
     assert api2.create_kwargs["headless"] is False  # one headed recovery session
+    # Hidden-window mode parks the headed window off-screen; headless has no window args.
+    assert api1.create_kwargs["override_browser_args"] is None
+    assert api2.create_kwargs["override_browser_args"] == [
+        "--window-position=-32000,-32000",
+        "--window-size=1280,800",
+    ]
     assert api1.exited == 1  # first session closed before headed retry
 
 
