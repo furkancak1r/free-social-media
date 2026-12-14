@@ -96,6 +96,12 @@ ROUTES = [
     "/free/x/video",
     "/free/x/comments",
     "/free/x/transcript",
+    "/free/youtube/search",
+    "/free/youtube/profile",
+    "/free/youtube/videos",
+    "/free/youtube/video",
+    "/free/youtube/comments",
+    "/free/youtube/transcript",
 ]
 
 
@@ -345,6 +351,7 @@ def create_app(provider: TikTokProvider | None = None) -> FastAPI:
     prov = provider or EnvTikTokProvider()
     insta = EnvTikTokProvider(platform="instagram")
     xprov = EnvTikTokProvider(platform="x")
+    yprov = EnvTikTokProvider(platform="youtube")
     _started_at = time.time()
 
     @asynccontextmanager
@@ -395,6 +402,12 @@ def create_app(provider: TikTokProvider | None = None) -> FastAPI:
         if no_cache and hasattr(xprov, "bypass"):
             return xprov.bypass()
         return xprov
+
+    def yeff(no_cache: bool = False):
+        """Same bypass semantics for the YouTube provider."""
+        if no_cache and hasattr(yprov, "bypass"):
+            return yprov.bypass()
+        return yprov
 
     app = FastAPI(
         title="free-social-media",
@@ -1106,6 +1119,68 @@ def create_app(provider: TikTokProvider | None = None) -> FastAPI:
         effective = language if language is not None else _accept_language(request)
         response.headers["Vary"] = "Accept-Language"
         result = xeff(no_cache).transcript(str(id or ""), url, language=effective, format=format, from_ms=from_ms, to_ms=to_ms, max_chars=max_chars, whisper_model=whisper_model, translate=translate, word_timestamps=word_timestamps, merge_gap_ms=merge_gap_ms, vad_filter=vad_filter, min_segment_chars=min_segment_chars, dedupe_segments=dedupe_segments)
+        if fields is not None:
+            return JSONResponse(content=_project_fields(result, fields, top_fields=TranscriptResponse.model_fields, item_fields_allowed=Segment.model_fields))
+        return result
+
+    # -- YouTube (same 6 ops, platform-selected provider) -----------------
+    @app.get("/free/youtube/search", response_model=SearchResponse)
+    def youtube_search(q: str | None = None, publish_window: str = "30d", sort: str = "most_liked", limit: int = 20, region: str = "US", fields: str | None = None, no_cache: bool = False):
+        if not q or not str(q).strip():
+            raise bad_request("q is required")
+        validate_publish_window(publish_window)
+        validate_sort(sort)
+        validate_limit(limit, maximum=SEARCH_MAX)
+        result = yeff(no_cache).search(str(q).strip(), publish_window=publish_window, sort=sort, limit=limit, region=validate_region(region))
+        if fields is not None:
+            return JSONResponse(content=_project_fields(result, fields, top_fields=SearchResponse.model_fields, item_fields_allowed=Video.model_fields))
+        return result
+
+    @app.get("/free/youtube/profile", response_model=ProfileResponse)
+    def youtube_profile(username: str | None = None, fields: str | None = None, no_cache: bool = False):
+        if not username or not str(username).strip():
+            raise bad_request("username is required")
+        result = yeff(no_cache).profile(str(username).strip())
+        if fields is not None:
+            return JSONResponse(content=_project_fields(result, fields, top_fields=ProfileResponse.model_fields, item_fields_allowed=set()))
+        return result
+
+    @app.get("/free/youtube/videos", response_model=VideosResponse)
+    def youtube_videos(username: str | None = None, limit: int = 10, cursor: str | None = None, sort: str | None = None, publish_window: str = "all", min_duration_ms: int | None = None, max_duration_ms: int | None = None, hashtag: str | None = None, fields: str | None = None, no_cache: bool = False):
+        validate_limit(limit, maximum=VIDEOS_MAX)
+        if not username or not str(username).strip():
+            raise bad_request("username is required")
+        result = yeff(no_cache).videos(str(username).strip(), limit=limit, cursor=cursor, sort=sort, publish_window=publish_window, min_duration_ms=min_duration_ms, max_duration_ms=max_duration_ms, hashtag=hashtag)
+        if fields is not None:
+            return JSONResponse(content=_project_fields(result, fields, top_fields=VideosResponse.model_fields, item_fields_allowed=Video.model_fields))
+        return result
+
+    @app.get("/free/youtube/video", response_model=VideoResponse)
+    def youtube_video(url: str | None = None, id: str | None = None, fields: str | None = None, no_cache: bool = False):
+        if not url and not id:
+            raise bad_request("url or id is required")
+        result = yeff(no_cache).video(str(id or ""), url)
+        if fields is not None:
+            return JSONResponse(content=_project_fields(result, fields, top_fields=VideoResponse.model_fields, item_fields_allowed=set()))
+        return result
+
+    @app.get("/free/youtube/comments", response_model=CommentsResponse, response_model_exclude_none=True)
+    def youtube_comments(url: str | None = None, id: str | None = None, limit: int = 20, cursor: str | None = None, reply_to: str | None = None, sort: str | None = None, exclude_authors: str | None = None, hashtag: str | None = None, min_replies: int = 0, max_likes: int | None = None, fields: str | None = None, no_cache: bool = False):
+        validate_limit(limit, maximum=COMMENTS_DEFAULT_MAX)
+        if not url and not id:
+            raise bad_request("url or id is required")
+        result = yeff(no_cache).comments(str(id or ""), url, limit=limit, cursor=cursor, reply_to=reply_to, sort=sort, exclude_authors=exclude_authors, hashtag=hashtag, min_replies=min_replies, max_likes=max_likes)
+        if fields is not None:
+            return JSONResponse(content=_project_fields(result, fields, top_fields=CommentsResponse.model_fields, item_fields_allowed=Comment.model_fields))
+        return result
+
+    @app.get("/free/youtube/transcript", response_model=TranscriptResponse, response_model_exclude_none=True)
+    def youtube_transcript(request: Request, response: Response, url: str | None = None, id: str | None = None, language: str | None = None, format: str = "json", from_ms: int | None = None, to_ms: int | None = None, max_chars: int | None = None, whisper_model: str | None = None, translate: str | None = None, word_timestamps: bool = False, merge_gap_ms: int | None = None, vad_filter: bool = False, min_segment_chars: int | None = None, dedupe_segments: bool = False, fields: str | None = None, no_cache: bool = False):
+        if not url and not id:
+            raise bad_request("url or id is required")
+        effective = language if language is not None else _accept_language(request)
+        response.headers["Vary"] = "Accept-Language"
+        result = yeff(no_cache).transcript(str(id or ""), url, language=effective, format=format, from_ms=from_ms, to_ms=to_ms, max_chars=max_chars, whisper_model=whisper_model, translate=translate, word_timestamps=word_timestamps, merge_gap_ms=merge_gap_ms, vad_filter=vad_filter, min_segment_chars=min_segment_chars, dedupe_segments=dedupe_segments)
         if fields is not None:
             return JSONResponse(content=_project_fields(result, fields, top_fields=TranscriptResponse.model_fields, item_fields_allowed=Segment.model_fields))
         return result

@@ -85,6 +85,16 @@ supported so far (`FREE_SOCIAL_X_PROVIDER=fixture`, the default): responses are
 tagged `"provider": "x-fixture"` and post URLs use `x.com/i/status/...`. Real X
 access comes in a later stage; other values return a shaped 503.
 
+### YouTube (stage 1: fixture)
+
+The same 6 operations are served under `/free/youtube/*`: `search`, `profile`,
+`videos`, `video`, `comments`, `transcript` (GET; e.g.
+`GET /free/youtube/profile?username=...`). Only the networkless `fixture`
+provider is supported so far (`FREE_SOCIAL_YOUTUBE_PROVIDER=fixture`, the
+default): responses are tagged `"provider": "youtube-fixture"` and video URLs
+use `youtube.com/watch?v=...`. Real YouTube access comes in a later stage;
+other values return a shaped 503.
+
 ## Table of contents
 
 - [Installation](#installation)

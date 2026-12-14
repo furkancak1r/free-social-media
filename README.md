@@ -83,6 +83,15 @@ varsayılan): cevaplar `"provider": "x-fixture"` ile işaretlenir ve gönderi
 URL'leri `x.com/i/status/...` biçimindedir. Gerçek X erişimi sonraki aşamada
 eklenecek; diğer değerler şekilli 503 döner.
 
+### YouTube (1. aşama: fixture)
+
+`/free/youtube/*` altında da aynı 6 işlem var: `search`, `profile`, `videos`,
+`video`, `comments`, `transcript` (GET; örn. `GET /free/youtube/profile?username=...`).
+Şu an yalnızca ağsız `fixture` sağlayıcı desteklenir (`FREE_SOCIAL_YOUTUBE_PROVIDER=fixture`,
+varsayılan): cevaplar `"provider": "youtube-fixture"` ile işaretlenir ve video
+URL'leri `youtube.com/watch?v=...` biçimindedir. Gerçek YouTube erişimi sonraki
+aşamada eklenecek; diğer değerler şekilli 503 döner.
+
 ## İçindekiler
 
 - [Kurulum](#kurulum)
