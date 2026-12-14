@@ -267,6 +267,42 @@ def test_anonymous_provider_profile_and_videos():
     assert second["items"][0]["id"] == "Cabc2" and second["next_cursor"] is None
 
 
+_FEED_JSON = {
+    "user": {
+        "username": "istanbulclips",
+        "full_name": "İstanbul Clips",
+        "edge_followed_by": {"count": 7},
+    },
+    "items": [{
+        "code": "Cfeed1",
+        "caption": {"text": "feed caption #tag"},
+        "like_count": 3,
+        "comment_count": 2,
+        "view_count": 9,
+        "video_duration": 4.0,
+        "taken_at": 1765000000,
+    }],
+}
+
+
+def test_anonymous_provider_falls_back_to_feed_endpoint():
+    # The desktop web_profile_info endpoint is login-walled; the mobile feed
+    # endpoint (Instaloader's anonymous fallback) still answers.
+    def http_get(url, headers):
+        if "web_profile_info" in url:
+            return "<html>login wall</html>"
+        return json.dumps(_FEED_JSON)
+
+    prov = _provider(http_get)
+    prof = prov.profile("istanbulclips")
+    assert prof["followers"] == 7 and prof["display_name"] == "İstanbul Clips"
+    page = prov.videos("istanbulclips", limit=10)
+    item = page["items"][0]
+    assert item["id"] == "Cfeed1"
+    assert item["likes"] == 3 and item["comments"] == 2 and item["views"] == 9
+    assert item["hashtags"] == ["tag"] and item["duration_ms"] == 4000
+
+
 def test_anonymous_provider_video_and_transcript():
     http_get, _ = _fake_http(page_html=_POST_HTML)
     prov = _provider(http_get)

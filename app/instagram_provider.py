@@ -21,7 +21,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-from app.errors import bad_request, not_found, provider_unavailable
+from app.errors import ApiError, bad_request, not_found, provider_unavailable
 from app.provider import _extract_hashtags, parse_cursor
 
 _APP_ID = "936619743392459"
@@ -29,7 +29,12 @@ _USER_AGENT = (
     "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
     "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
 )
-_PROFILE_URL = "https://www.instagram.com/api/v1/users/web_profile_info/?username={}"
+_PROFILE_URLS = (
+    # Desktop web endpoint first, then the mobile feed endpoint Instaloader
+    # falls back to for logged-out profile/post reads.
+    "https://www.instagram.com/api/v1/users/web_profile_info/?username={}",
+    "https://www.instagram.com/api/v1/feed/user/{}/username/",
+)
 _POST_URL = "https://www.instagram.com/p/{}/"
 
 
@@ -57,7 +62,10 @@ def _caption(node: dict) -> str:
     edges = ((node.get("edge_media_to_caption") or {}).get("edges")) or []
     if edges:
         return str(((edges[0] or {}).get("node") or {}).get("text") or "")
-    return str(node.get("caption") or "")
+    caption = node.get("caption")
+    if isinstance(caption, dict):
+        return str(caption.get("text") or "")
+    return str(caption or "")
 
 
 def _count(container) -> int:
@@ -72,9 +80,13 @@ def _count(container) -> int:
 def _video_item(node: dict, username: str) -> dict:
     code = str(node.get("shortcode") or node.get("code") or "")
     caption = _caption(node)
-    likes = max(_count(node.get("edge_liked_by")), _count(node.get("edge_media_preview_like")))
+    likes = max(
+        _count(node.get("edge_liked_by")),
+        _count(node.get("edge_media_preview_like")),
+        int(node.get("like_count") or 0),
+    )
     duration = node.get("video_duration")
-    views = node.get("video_view_count") or node.get("play_count") or 0
+    views = node.get("video_view_count") or node.get("play_count") or node.get("view_count") or 0
     return {
         "id": code,
         "url": _POST_URL.format(code),
@@ -82,11 +94,11 @@ def _video_item(node: dict, username: str) -> dict:
         "caption": caption,
         "hashtags": _extract_hashtags(caption),
         "likes": likes,
-        "comments": _count(node.get("edge_media_to_comment")),
+        "comments": max(_count(node.get("edge_media_to_comment")), int(node.get("comment_count") or 0)),
         "shares": 0,
         "views": int(views or 0),
         "duration_ms": int(float(duration) * 1000) if duration else 0,
-        "created_at": _iso(node.get("taken_at_timestamp")),
+        "created_at": _iso(node.get("taken_at_timestamp") or node.get("taken_at")),
         "music": {"title": "", "author": ""},
     }
 
@@ -155,16 +167,38 @@ class InstagramProvider:
         return code
 
     # -- profile / videos ------------------------------------------------
-    def _user(self, username) -> dict:
+    def _fetch(self, username) -> tuple[dict, list]:
+        """Profile user dict plus media nodes from the first source that answers."""
         username = self._username(username)
-        data = self._get_json(_PROFILE_URL.format(urllib.parse.quote(username)))
-        user = (data.get("data") or {}).get("user") if isinstance(data.get("data"), dict) else None
-        if not isinstance(user, dict) or not user.get("username"):
+        quoted = urllib.parse.quote(username)
+        failures = []
+        saw_json = False
+        for url in _PROFILE_URLS:
+            try:
+                data = self._get_json(url.format(quoted))
+            except ApiError as exc:
+                failures.append(exc.message)
+                continue
+            saw_json = True
+            user = data.get("user")
+            if not isinstance(user, dict) and isinstance(data.get("data"), dict):
+                user = data["data"].get("user")
+            if not isinstance(user, dict) or not user.get("username"):
+                continue
+            items = data.get("items")
+            if isinstance(items, list):
+                return user, [i for i in items if isinstance(i, dict)]
+            edges = ((user.get("edge_owner_to_timeline_media") or {}).get("edges")) or []
+            return user, [e.get("node") or {} for e in edges if isinstance(e, dict)]
+        if saw_json:
             raise not_found(f"Instagram profile not found: {username}")
-        return user
+        raise provider_unavailable(
+            "Instagram blocked anonymous access on every endpoint "
+            f"({'; '.join(failures)}); a logged-in profile may be required"
+        )
 
     def profile(self, username: str) -> dict:
-        user = self._user(username)
+        user, _nodes = self._fetch(username)
         return {
             "provider": self.name,
             "username": str(user.get("username") or ""),
@@ -179,10 +213,9 @@ class InstagramProvider:
         }
 
     def videos(self, username: str, *, limit: int, cursor: str | None = None, sort: str | None = None, publish_window: str = "all", min_duration_ms=None, max_duration_ms=None, hashtag=None) -> dict:
-        user = self._user(username)
+        user, nodes = self._fetch(username)
         username = str(user.get("username") or "")
-        edges = ((user.get("edge_owner_to_timeline_media") or {}).get("edges")) or []
-        universe = [_video_item(edge.get("node") or {}, username) for edge in edges]
+        universe = [_video_item(node, username) for node in nodes]
         offset = parse_cursor(cursor)
         page = universe[offset:offset + limit]
         next_cursor = str(offset + limit) if offset + limit < len(universe) else None
