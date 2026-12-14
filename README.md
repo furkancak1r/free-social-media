@@ -1,10 +1,27 @@
-# free-social-media (yerel, bulutsuz)
+<div align="center">
+
+# free-social-media
+
+**Monid'in ücretsiz TikTok API'sinin yerel, bulutsuz açık kaynak karşılığı**
+
+6 uç · HTTP + CLI + MCP · varsayılan ağsız `fixture` sağlayıcı
+
+[🇹🇷 **Türkçe**](README.md) · [🇬🇧 English](README.en.md)
+
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
+![6 endpoints](https://img.shields.io/badge/endpoints-6-ff0050)
+![MCP stdio](https://img.shields.io/badge/MCP-stdio-8a2be2)
+![No cloud](https://img.shields.io/badge/cloud-none-brightgreen)
+
+</div>
+
+---
 
 Monid'in ücretsiz TikTok API'sinin (`provider=sft`, `/free/tiktok/*`) açık
 kaynaklı yerel karşılığı. Araştırma kanıtı ve stack kararı:
 `docs/RESEARCH.md` (canlı spike logları: `docs/spikes/outputs/`).
 
-Aynı 6 işlemi açan **HTTP sunucusu**, **CLI** ve **MCP stdio sunucusu**
+Aynı 6 işlemi açan **HTTP sunucusu**, **CLI** ve **MCP stdio sunucusu**;
 üçünün de arkasında aynı provider protokolü var. Varsayılan provider
 `fixture`: ağsız, deterministik örnek veri döner ve her cevabı
 `"provider": "fixture"` ile işaretler. Gerçek sağlayıcı
@@ -13,10 +30,9 @@ comments için hazırdır; transcript yt-dlp altyazı → yerel Whisper yedeğiy
 çalışır (`source` alanı: `tiktok-captions` veya `whisper`).
 `FREE_SOCIAL_WHISPER_PRELOAD=1` ile seçili Whisper modeli açılışta yüklenir
 (ilk altyazısız transcript hızlanır; model yoksa açılış yine de sürer).
-Search, sayfa
-ağ yakalama ile çalışır; taze `MS_TOKEN` (daha önce arama yapmış) gerekebilir,
-olmazsa 502 döner. Bilinmeyen
-provider değeri de 503 döner, uygulama çökmez.
+Search, sayfa ağ yakalama ile çalışır; taze `MS_TOKEN` (daha önce arama
+yapmış) gerekebilir, olmazsa 502 döner. Bilinmeyen provider değeri de 503
+döner, uygulama çökmez.
 
 Her yerde aynı 6 araç:
 
@@ -32,6 +48,15 @@ Her yerde aynı 6 araç:
 Normalize video şeması:
 `id, url, author{username,nickname}, caption, likes, comments, shares, views, duration_ms, created_at`.
 Hata gövdesi her arayüzde aynı: `{"code": <http>, "message": ..., "error": ...}`.
+
+## İçindekiler
+
+- [Kurulum](#kurulum)
+- [Kullanım](#kullanım)
+- [Ortam değişkenleri](#ortam-değişkenleri)
+- [Test](#test)
+- [Uyarılar: kamu verisi, ToS ve rate-limit](#uyarılar-kamu-verisi-tos-ve-rate-limit)
+- [Provider seçimi](#provider-seçimi)
 
 ## Kurulum
 
@@ -253,9 +278,10 @@ yerde loglanmaz. Oturum locale'i `TIKTOK_REGION` (varsayılan `US`) ile
 seçilir; aramadaki `region` parametresi capture sayfasının locale'ini de
 belirler (oturum locale'iyle aynıysa oturum context'i, değilse aynı
 tarayıcıda kimlik cookie'leri aktarılmış yeni context kullanılır).
-Tarayıcı türü `TIKTOK_BROWSER` (varsayılan `chromium`) ile değişir. TikTok boş/bot yanıtı verirse sağlayıcı bir kez taze
-oturumla kurtarmayı dener; yine olmazsa 502 `upstream_blocked` döner.
-Özel/silinmiş hedefler 404 `not_found` döner.
+Tarayıcı türü `TIKTOK_BROWSER` (varsayılan `chromium`) ile değişir. TikTok
+boş/bot yanıtı verirse sağlayıcı bir kez taze oturumla kurtarmayı dener;
+yine olmazsa 502 `upstream_blocked` döner. Özel/silinmiş hedefler 404
+`not_found` döner.
 
 **Oturum ve önbellek:** HTTP/MCP sunucularında tek Playwright oturumu süreç
 ömrü boyunca yeniden kullanılır (istek başına `create_sessions` yok).
@@ -272,19 +298,25 @@ giriş korunur). Hit/miss/corrupt sayaçları `stats.json`'a periyodik
 (100 olayda bir) ve kapanışta yazılır; restart sonrası korunur, bozuk
 stats dosyası sessizce sıfırdan başlar. 404 sonuçları 60 saniyelik negatif
 TTL ile saklanır (`FREE_SOCIAL_NEGATIVE_TTL_SECONDS`); negatif hit'ler
-rate-limit kotasından sayılmaz. Videos'ta `publish_window` filtresi, `min_duration_ms`/`max_duration_ms` süre aralığı, `hashtag` etiketi ile `sort=newest|oldest|most_liked|least_liked|most_viewed|least_viewed|most_commented|least_commented|most_shared|least_shared`, comments'te `sort=top|newest|oldest|most_replies|least_replies`, `exclude_authors` yazar dışlaması, `hashtag` etiketi, `min_replies` yanıt eşiği ve `max_likes` beğeni tavanı yalnızca
-çekilen sayfanın içinde sıralar/filtreler (küresel sıralama değildir). Videos/comments uçları `cursor`
-parametresi + yanıtta `next_cursor` ile sayfalanır (cursor opak bir
+rate-limit kotasından sayılmaz. Videos'ta `publish_window` filtresi,
+`min_duration_ms`/`max_duration_ms` süre aralığı, `hashtag` etiketi ile
+`sort=newest|oldest|most_liked|least_liked|most_viewed|least_viewed|most_commented|least_commented|most_shared|least_shared`,
+comments'te `sort=top|newest|oldest|most_replies|least_replies`,
+`exclude_authors` yazar dışlaması, `hashtag` etiketi, `min_replies` yanıt
+eşiği ve `max_likes` beğeni tavanı yalnızca çekilen sayfanın içinde
+sıralar/filtreler (küresel sıralama değildir). Videos/comments uçları
+`cursor` parametresi + yanıtta `next_cursor` ile sayfalanır (cursor opak bir
 dizedir; önceki sayfanın `next_cursor` değerini aynen geri gönderin).
-Search'te `offset` (sonuç atlama), `min_likes` (beğeni eşiği), `exclude_authors`
-(virgüllü yazar dışlama listesi), `hashtag` (normalize `hashtags` listesinde etiket
-içerme), `dedupe_authors` (yazar başına ilk öğe), `created_after`/`created_before`
-(mutlak ISO tarih aralığı, yarı-açık [after, before)), `min_duration_ms` (süre eşiği)
-ve `max_likes` (beğeni tavanı) ile `max_shares` (paylaşım tavanı) istemci tarafında, yakalanan küme üzerinde uygulanır;
-hepsi cache anahtarına girer.
-Sunucu açılışında env değerleri bir kez doğrulanır; sorunlar stderr'e
-şekilli JSON (`invalid_configuration`) olarak basılır ve istekler bu
-durumu yine şekilli hatalarla yansıtır. HTTP istekleri stderr'e JSON
-satırı olarak loglanır (yol/durum/süre/provider/cache/rate-limit; sorgu
-değerleri ve sırlar loglanmaz); `FREE_SOCIAL_LOG=off` kapatır,
-`FREE_SOCIAL_LOG_LEVEL=error` yalnız hataları basar.
+Search'te `offset` (sonuç atlama), `min_likes` (beğeni eşiği),
+`exclude_authors` (virgüllü yazar dışlama listesi), `hashtag` (normalize
+`hashtags` listesinde etiket içerme), `dedupe_authors` (yazar başına ilk
+öğe), `created_after`/`created_before` (mutlak ISO tarih aralığı, yarı-açık
+[after, before)), `min_duration_ms` (süre eşiği) ve `max_likes` (beğeni
+tavanı) ile `max_shares` (paylaşım tavanı) istemci tarafında, yakalanan küme
+üzerinde uygulanır; hepsi cache anahtarına girer. Sunucu açılışında env
+değerleri bir kez doğrulanır; sorunlar stderr'e şekilli JSON
+(`invalid_configuration`) olarak basılır ve istekler bu durumu yine şekilli
+hatalarla yansıtır. HTTP istekleri stderr'e JSON satırı olarak loglanır
+(yol/durum/süre/provider/cache/rate-limit; sorgu değerleri ve sırlar
+loglanmaz); `FREE_SOCIAL_LOG=off` kapatır, `FREE_SOCIAL_LOG_LEVEL=error`
+yalnız hataları basar.
