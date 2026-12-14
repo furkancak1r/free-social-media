@@ -174,6 +174,22 @@ def _count(container) -> int:
     return 0
 
 
+_IG_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+
+def _shortcode_from_pk(pk) -> str:
+    """Instagram shortcodes are the media pk in a base64-url alphabet."""
+    try:
+        value = int(pk)
+    except (TypeError, ValueError):
+        return ""
+    out = ""
+    while value:
+        out = _IG_ALPHABET[value % 64] + out
+        value //= 64
+    return out
+
+
 def _shortcode_of(node: dict) -> str:
     code = str(node.get("shortcode") or node.get("code") or "")
     if not code:
@@ -181,7 +197,7 @@ def _shortcode_of(node: dict) -> str:
         if match:
             code = match.group(1)
     if not code and node.get("pk"):
-        code = str(node["pk"])
+        code = _shortcode_from_pk(node["pk"])
     return code
 
 
