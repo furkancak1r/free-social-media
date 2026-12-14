@@ -54,6 +54,17 @@ Normalize video şeması:
 `id, url, author{username,nickname}, caption, likes, comments, shares, views, duration_ms, created_at`.
 Hata gövdesi her arayüzde aynı: `{"code": <http>, "message": ..., "error": ...}`.
 
+### Instagram (1. aşama: fixture)
+
+`/free/instagram/*` altında da aynı 6 işlem var: `search`, `profile`,
+`videos`, `video`, `comments`, `transcript` (örn.
+`GET /free/instagram/profile?username=istanbulclips`). Şu an yalnızca ağsız
+`fixture` sağlayıcı desteklenir (`FREE_SOCIAL_INSTAGRAM_PROVIDER=fixture`,
+varsayılan): cevaplar `"provider": "instagram-fixture"` ile işaretlenir ve
+transcript `source: "caption"` döner (ses transkripsiyonu değil, dürüst
+etiket). Gerçek Instagram sağlayıcısı sonraki aşamada eklenecek; diğer
+değerler şekilli 503 döner.
+
 ## İçindekiler
 
 - [Kurulum](#kurulum)

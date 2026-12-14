@@ -1252,24 +1252,37 @@ def validate_limit(value: int, *, maximum: int, field: str = "limit") -> int:
     return value
 
 
-def get_provider(*, use_cache: bool = True) -> TikTokProvider:
+def get_provider(*, use_cache: bool = True, platform: str = "tiktok") -> TikTokProvider:
     """Resolve the configured provider, optionally wrapped in the disk TTL cache.
 
     FREE_SOCIAL_CACHE=off disables caching (same effect as CLI --no-cache).
+    ``platform`` selects the provider namespace: tiktok (default) reads
+    FREE_SOCIAL_PROVIDER, instagram reads FREE_SOCIAL_INSTAGRAM_PROVIDER.
     """
     from app.fixture import FixtureProvider
 
-    kind = os.environ.get("FREE_SOCIAL_PROVIDER", "fixture").strip().lower()
-    if kind == "fixture":
-        inner: TikTokProvider = FixtureProvider()
-    elif kind in ("tiktok", "tiktokapi"):
-        from app.tiktok_provider import TikTokApiProvider
+    if platform == "instagram":
+        kind = os.environ.get("FREE_SOCIAL_INSTAGRAM_PROVIDER", "fixture").strip().lower() or "fixture"
+        if kind == "fixture":
+            from app.instagram_fixture import InstagramFixtureProvider
 
-        inner = TikTokApiProvider()
+            inner: TikTokProvider = InstagramFixtureProvider()
+        else:
+            raise provider_unavailable(
+                f"provider '{kind}' is not implemented for instagram yet; available: fixture"
+            )
     else:
-        raise provider_unavailable(
-            f"provider '{kind}' is not implemented yet; available: fixture, tiktok"
-        )
+        kind = os.environ.get("FREE_SOCIAL_PROVIDER", "fixture").strip().lower()
+        if kind == "fixture":
+            inner = FixtureProvider()
+        elif kind in ("tiktok", "tiktokapi"):
+            from app.tiktok_provider import TikTokApiProvider
+
+            inner = TikTokApiProvider()
+        else:
+            raise provider_unavailable(
+                f"provider '{kind}' is not implemented yet; available: fixture, tiktok"
+            )
     # Rate limiting sits inside the cache: cache hits never consume quota.
     from app.rate_limit import RateLimitedProvider, limiter_from_env
 
@@ -1298,7 +1311,8 @@ class EnvTikTokProvider:
     handling, where the upstream-style handler can render it.
     """
 
-    def __init__(self):
+    def __init__(self, platform: str = "tiktok"):
+        self._platform = platform
         self._instance = None
         self._resolve_lock = threading.Lock()
 
@@ -1309,7 +1323,7 @@ class EnvTikTokProvider:
         if self._instance is None:
             with self._resolve_lock:
                 if self._instance is None:
-                    self._instance = get_provider()
+                    self._instance = get_provider(platform=self._platform)
         return self._instance
 
     def warmup(self) -> None:

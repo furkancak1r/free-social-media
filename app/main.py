@@ -84,6 +84,12 @@ ROUTES = [
     "/free/tiktok/video",
     "/free/tiktok/comments",
     "/free/tiktok/transcript",
+    "/free/instagram/search",
+    "/free/instagram/profile",
+    "/free/instagram/videos",
+    "/free/instagram/video",
+    "/free/instagram/comments",
+    "/free/instagram/transcript",
 ]
 
 
@@ -331,6 +337,7 @@ def create_app(provider: TikTokProvider | None = None) -> FastAPI:
     # Lazy env resolution: an unknown FREE_SOCIAL_PROVIDER must surface as a
     # 503 ApiError inside request handling, not crash at import time.
     prov = provider or EnvTikTokProvider()
+    insta = EnvTikTokProvider(platform="instagram")
     _started_at = time.time()
 
     @asynccontextmanager
@@ -369,6 +376,12 @@ def create_app(provider: TikTokProvider | None = None) -> FastAPI:
         if no_cache and hasattr(prov, "bypass"):
             return prov.bypass()
         return prov
+
+    def ieff(no_cache: bool = False):
+        """Same bypass semantics for the Instagram provider."""
+        if no_cache and hasattr(insta, "bypass"):
+            return insta.bypass()
+        return insta
 
     app = FastAPI(
         title="free-social-media",
@@ -848,6 +861,102 @@ def create_app(provider: TikTokProvider | None = None) -> FastAPI:
         p = payload or TranscriptRequest()
         effective = p.language or _accept_language(request)
         return _do_transcript(p.url, p.id, effective, p.format, p.no_cache, from_ms=p.from_ms, to_ms=p.to_ms, max_chars=p.max_chars, whisper_model=p.whisper_model, translate=p.translate, word_timestamps=p.word_timestamps, merge_gap_ms=p.merge_gap_ms, vad_filter=p.vad_filter, min_segment_chars=p.min_segment_chars, dedupe_segments=p.dedupe_segments)
+
+    # -- Instagram (same 6 ops, platform-selected provider) --------------
+    def _ido_search(q, publish_window, sort, limit, region, no_cache, offset=0, min_likes=0, exclude_authors=None, hashtag=None, dedupe_authors=False, created_after=None, created_before=None, min_duration_ms=0, max_likes=None, max_shares=None):
+        if not q or not str(q).strip():
+            raise bad_request("q is required")
+        validate_publish_window(publish_window)
+        validate_sort(sort)
+        validate_limit(limit, maximum=SEARCH_MAX)
+        return ieff(no_cache).search(str(q).strip(), publish_window=publish_window, sort=sort, limit=limit, region=validate_region(region), offset=offset, min_likes=min_likes, exclude_authors=exclude_authors, hashtag=hashtag, dedupe_authors=dedupe_authors, created_after=created_after, created_before=created_before, min_duration_ms=min_duration_ms, max_likes=max_likes, max_shares=max_shares)
+
+    def _ido_profile(username, no_cache):
+        if not username or not str(username).strip():
+            raise bad_request("username is required")
+        return ieff(no_cache).profile(str(username).strip())
+
+    def _ido_videos(username, limit, cursor, no_cache, sort=None, publish_window="all", min_duration_ms=None, max_duration_ms=None, hashtag=None):
+        validate_limit(limit, maximum=VIDEOS_MAX)
+        if not username or not str(username).strip():
+            raise bad_request("username is required")
+        return ieff(no_cache).videos(str(username).strip(), limit=limit, cursor=cursor, sort=sort, publish_window=publish_window, min_duration_ms=min_duration_ms, max_duration_ms=max_duration_ms, hashtag=hashtag)
+
+    def _ido_video(url, id, no_cache):
+        if not url and not id:
+            raise bad_request("url or id is required")
+        return ieff(no_cache).video(str(id or ""), url)
+
+    def _ido_comments(url, id, limit, cursor, no_cache, reply_to=None, sort=None, exclude_authors=None, hashtag=None, min_replies=0, max_likes=None):
+        validate_limit(limit, maximum=COMMENTS_DEFAULT_MAX)
+        if not url and not id:
+            raise bad_request("url or id is required")
+        return ieff(no_cache).comments(str(id or ""), url, limit=limit, cursor=cursor, reply_to=reply_to, sort=sort, exclude_authors=exclude_authors, hashtag=hashtag, min_replies=min_replies, max_likes=max_likes)
+
+    def _ido_transcript(url, id, language, format, no_cache, from_ms=None, to_ms=None, max_chars=None, whisper_model=None, translate=None, word_timestamps=False, merge_gap_ms=None, vad_filter=False, min_segment_chars=None, dedupe_segments=False):
+        if not url and not id:
+            raise bad_request("url or id is required")
+        return ieff(no_cache).transcript(str(id or ""), url, language=language or "en", format=format, from_ms=from_ms, to_ms=to_ms, max_chars=max_chars, whisper_model=whisper_model, translate=translate, word_timestamps=word_timestamps, merge_gap_ms=merge_gap_ms, vad_filter=vad_filter, min_segment_chars=min_segment_chars, dedupe_segments=dedupe_segments)
+
+    @app.get("/free/instagram/search", response_model=SearchResponse)
+    def instagram_search(q: str | None = None, publish_window: str = "all", sort: str = "most_liked", limit: int = 20, region: str = "US", offset: int = 0, min_likes: int = 0, exclude_authors: str | None = None, hashtag: str | None = None, dedupe_authors: bool = False, created_after: str | None = None, created_before: str | None = None, min_duration_ms: int = 0, max_likes: int | None = None, max_shares: int | None = None, fields: str | None = None, no_cache: bool = False):
+        result = _ido_search(q, publish_window, sort, limit, region, no_cache, offset=offset, min_likes=min_likes, exclude_authors=exclude_authors, hashtag=hashtag, dedupe_authors=dedupe_authors, created_after=created_after, created_before=created_before, min_duration_ms=min_duration_ms, max_likes=max_likes, max_shares=max_shares)
+        if fields is not None:
+            return JSONResponse(content=_project_fields(
+                result, fields,
+                top_fields=SearchResponse.model_fields, item_fields_allowed=Video.model_fields,
+            ))
+        return result
+
+    @app.get("/free/instagram/profile", response_model=ProfileResponse)
+    def instagram_profile(username: str | None = None, fields: str | None = None, no_cache: bool = False):
+        result = _ido_profile(username, no_cache)
+        if fields is not None:
+            return JSONResponse(content=_project_fields(
+                result, fields, top_fields=ProfileResponse.model_fields, item_fields_allowed=set(),
+            ))
+        return result
+
+    @app.get("/free/instagram/videos", response_model=VideosResponse)
+    def instagram_videos(username: str | None = None, limit: int = 10, cursor: str | None = None, sort: str | None = None, publish_window: str = "all", min_duration_ms: int | None = None, max_duration_ms: int | None = None, hashtag: str | None = None, fields: str | None = None, no_cache: bool = False):
+        result = _ido_videos(username, limit, cursor, no_cache, sort=sort, publish_window=publish_window, min_duration_ms=min_duration_ms, max_duration_ms=max_duration_ms, hashtag=hashtag)
+        if fields is not None:
+            return JSONResponse(content=_project_fields(
+                result, fields, top_fields=VideosResponse.model_fields, item_fields_allowed=Video.model_fields,
+            ))
+        return result
+
+    @app.get("/free/instagram/video", response_model=VideoResponse)
+    def instagram_video(url: str | None = None, id: str | None = None, fields: str | None = None, no_cache: bool = False):
+        result = _ido_video(url, id, no_cache)
+        if fields is not None:
+            return JSONResponse(content=_project_fields(
+                result, fields, top_fields=VideoResponse.model_fields, item_fields_allowed=set(),
+            ))
+        return result
+
+    @app.get("/free/instagram/comments", response_model=CommentsResponse, response_model_exclude_none=True)
+    def instagram_comments(url: str | None = None, id: str | None = None, limit: int = 20, cursor: str | None = None, reply_to: str | None = None, sort: str | None = None, exclude_authors: str | None = None, hashtag: str | None = None, min_replies: int = 0, max_likes: int | None = None, fields: str | None = None, no_cache: bool = False):
+        result = _ido_comments(url, id, limit, cursor, no_cache, reply_to=reply_to, sort=sort, exclude_authors=exclude_authors, hashtag=hashtag, min_replies=min_replies, max_likes=max_likes)
+        if fields is not None:
+            return JSONResponse(content=_project_fields(
+                result, fields, top_fields=CommentsResponse.model_fields, item_fields_allowed=Comment.model_fields,
+            ))
+        return result
+
+    @app.get("/free/instagram/transcript", response_model=TranscriptResponse, response_model_exclude_none=True)
+    def instagram_transcript(request: Request, response: Response, url: str | None = None, id: str | None = None, language: str | None = None, format: str = "json", from_ms: int | None = None, to_ms: int | None = None, max_chars: int | None = None, whisper_model: str | None = None, translate: str | None = None, word_timestamps: bool = False, merge_gap_ms: int | None = None, vad_filter: bool = False, min_segment_chars: int | None = None, dedupe_segments: bool = False, fields: str | None = None, no_cache: bool = False):
+        effective = language if language is not None else _accept_language(request)
+        response.headers["Vary"] = "Accept-Language"
+        result = _ido_transcript(url, id, effective, format, no_cache, from_ms=from_ms, to_ms=to_ms, max_chars=max_chars, whisper_model=whisper_model, translate=translate, word_timestamps=word_timestamps, merge_gap_ms=merge_gap_ms, vad_filter=vad_filter, min_segment_chars=min_segment_chars, dedupe_segments=dedupe_segments)
+        if fields is not None:
+            projected = JSONResponse(content=_project_fields(
+                result, fields,
+                top_fields=TranscriptResponse.model_fields, item_fields_allowed=Segment.model_fields,
+            ))
+            projected.headers["Vary"] = "Accept-Language"
+            return projected
+        return result
 
     return app
 

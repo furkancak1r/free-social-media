@@ -55,6 +55,17 @@ Normalized video schema:
 `id, url, author{username,nickname}, caption, likes, comments, shares, views, duration_ms, created_at`.
 The error body is identical across interfaces: `{"code": <http>, "message": ..., "error": ...}`.
 
+### Instagram (stage 1: fixture)
+
+The same 6 operations are also served under `/free/instagram/*`: `search`,
+`profile`, `videos`, `video`, `comments`, `transcript` (e.g.
+`GET /free/instagram/profile?username=istanbulclips`). Only the networkless
+`fixture` provider is supported so far (`FREE_SOCIAL_INSTAGRAM_PROVIDER=fixture`,
+the default): responses are tagged `"provider": "instagram-fixture"` and
+transcript returns `source: "caption"` (honest label: captions, not audio
+transcription). The real Instagram provider comes in a later stage; other
+values return a shaped 503.
+
 ## Table of contents
 
 - [Installation](#installation)

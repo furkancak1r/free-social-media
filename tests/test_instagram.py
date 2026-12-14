@@ -1,0 +1,104 @@
+"""Instagram layer tests (networkless, fixture provider)."""
+from fastapi.testclient import TestClient
+
+from app.main import app, create_app
+
+client = TestClient(app)
+BASE = "/free/instagram"
+
+
+def test_instagram_search_is_deterministic_and_shaped():
+    r1 = client.get(f"{BASE}/search", params={"q": "istanbul", "limit": 3})
+    assert r1.status_code == 200
+    body = r1.json()
+    assert body["provider"] == "instagram-fixture"
+    assert body["query"] == "istanbul"
+    assert body["count"] == 3 == len(body["items"])
+    for item in body["items"]:
+        assert item["url"].startswith("https://www.instagram.com/p/")
+        assert {"id", "author", "caption", "likes", "views", "created_at"} <= set(item)
+    r2 = client.get(f"{BASE}/search", params={"q": "istanbul", "limit": 3})
+    assert r2.json() == body  # deterministic seed
+
+
+def test_instagram_search_requires_q_and_valid_limit():
+    assert client.get(f"{BASE}/search").status_code == 400
+    assert client.get(f"{BASE}/search", params={"q": "x", "limit": 21}).status_code == 400
+
+
+def test_instagram_profile():
+    body = client.get(f"{BASE}/profile", params={"username": "@istanbulclips"}).json()
+    assert body["provider"] == "instagram-fixture"
+    assert body["username"] == "istanbulclips"
+    assert body["followers"] > 0
+    projected = client.get(
+        f"{BASE}/profile", params={"username": "istanbulclips", "fields": "username,followers"}
+    ).json()
+    assert set(projected) == {"username", "followers"}
+    assert client.get(f"{BASE}/profile").status_code == 400
+
+
+def test_instagram_videos_paginate_without_overlap():
+    first = client.get(f"{BASE}/videos", params={"username": "istanbulclips", "limit": 5}).json()
+    assert first["provider"] == "instagram-fixture"
+    assert first["count"] == 5 and first["next_cursor"]
+    second = client.get(
+        f"{BASE}/videos",
+        params={"username": "istanbulclips", "limit": 5, "cursor": first["next_cursor"]},
+    ).json()
+    first_ids = {item["id"] for item in first["items"]}
+    second_ids = {item["id"] for item in second["items"]}
+    assert first_ids and second_ids and not (first_ids & second_ids)
+
+
+def test_instagram_video_by_url_and_id_agree():
+    url = "https://www.instagram.com/p/Cabcdef1234/"
+    by_url = client.get(f"{BASE}/video", params={"url": url}).json()
+    assert by_url["provider"] == "instagram-fixture"
+    assert by_url["id"] == "Cabcdef1234"
+    by_id = client.get(f"{BASE}/video", params={"id": "Cabcdef1234"}).json()
+    assert by_id == by_url
+    reel = client.get(
+        f"{BASE}/video", params={"url": "https://www.instagram.com/reel/CXyz987654/"}
+    ).json()
+    assert reel["id"] == "CXyz987654"
+    assert client.get(f"{BASE}/video").status_code == 400
+
+
+def test_instagram_comments():
+    body = client.get(f"{BASE}/comments", params={"id": "Cabcdef1234", "limit": 4}).json()
+    assert body["provider"] == "instagram-fixture"
+    assert body["video_id"] == "Cabcdef1234"
+    assert body["count"] == 4 == len(body["items"])
+    assert body["total_comments"] >= 4
+    assert body["next_cursor"]
+    replies = client.get(
+        f"{BASE}/comments", params={"id": "Cabcdef1234", "reply_to": "Cabcdef1234-c1"}
+    ).json()
+    assert replies["reply_to"] == "Cabcdef1234-c1"
+
+
+def test_instagram_transcript_is_caption_sourced():
+    body = client.get(f"{BASE}/transcript", params={"id": "Cabcdef1234"}).json()
+    assert body["provider"] == "instagram-fixture"
+    assert body["source"] == "caption"  # honest: captions, not audio transcription
+    assert body["segments"]
+    assert body["text"] == " ".join(s["text"] for s in body["segments"])
+    assert body["segment_count"] == len(body["segments"])
+
+
+def test_instagram_routes_listed_in_endpoints():
+    routes = client.get("/endpoints").json()["endpoints"]
+    for op in ("search", "profile", "videos", "video", "comments", "transcript"):
+        assert f"{BASE}/{op}" in routes
+
+
+def test_instagram_unknown_provider_returns_503(monkeypatch):
+    monkeypatch.setenv("FREE_SOCIAL_INSTAGRAM_PROVIDER", "bogus")
+    # create_app() itself must not raise; the 503 surfaces per request.
+    bogus_client = TestClient(create_app(), raise_server_exceptions=False)
+    r = bogus_client.get(f"{BASE}/profile", params={"username": "istanbulclips"})
+    assert r.status_code == 503
+    body = r.json()
+    assert body["code"] == 503 and body["error"] == "provider_unavailable"
+    assert "instagram" in body["message"]
