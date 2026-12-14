@@ -1,4 +1,4 @@
-"""FastAPI skeleton: Monid-compatible GET routes behind a provider protocol.
+"""FastAPI skeleton: upstream-compatible GET routes behind a provider protocol.
 
 Routes (candidate contract):
   GET /free/tiktok/search? q=&publish_window=&sort=&limit=
@@ -400,7 +400,7 @@ def create_app(provider: TikTokProvider | None = None) -> FastAPI:
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error_handler(_: Request, exc: StarletteHTTPException):
-        # Unknown routes/methods (404/405) use the Monid shape too, not
+        # Unknown routes/methods (404/405) use the upstream shape too, not
         # FastAPI's default {"detail": ...} body.
         error_name = {404: "not_found", 405: "method_not_allowed"}.get(exc.status_code, "http_error")
         message = exc.detail if isinstance(exc.detail, str) else error_name
@@ -656,7 +656,7 @@ def create_app(provider: TikTokProvider | None = None) -> FastAPI:
     def endpoints():
         return {"provider": prov.name, "endpoints": ROUTES}
 
-    # Shared operation helpers: GET (query) and POST (JSON body, Monid
+    # Shared operation helpers: GET (query) and POST (JSON body, upstream
     # run-style) aliases funnel into exactly the same validation/provider
     # calls, so error shapes and semantics cannot drift between methods.
     def _do_search(q, publish_window, sort, limit, region, no_cache, offset=0, min_likes=0, exclude_authors=None, hashtag=None, dedupe_authors=False, created_after=None, created_before=None, min_duration_ms=0, max_likes=None, max_shares=None):

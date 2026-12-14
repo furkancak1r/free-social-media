@@ -1,4 +1,4 @@
-"""Monid-style error model: HTTP status + {code, message, error} body."""
+"""Upstream-style error model: HTTP status + {code, message, error} body."""
 
 
 class ApiError(Exception):

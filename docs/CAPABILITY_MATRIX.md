@@ -1,8 +1,11 @@
-# Araştırma: Monid mekanizması ve TikTok yetenek matrisi
+# Araştırma: referans servis mekanizması ve TikTok yetenek matrisi
 
 Tarih: 2026-12-10 · Durum: araştırma adayı çıktısı. Kapsam yalnız TikTok 6 ucu;
 diğer platformlar bu adayın dışında (kapsam genişletme yok). Kanıtlar:
 `RESEARCH.md` + `docs/spikes/outputs/*.log`.
+Not: Bu belge kamuya açık kaynakları inceleyen iç araştırma kaydıdır; proje hiçbir
+şirketle bağlantılı değildir ve marka iddiası taşımaz. Kaynak URL'leri kanıt
+zinciri için korunur.
 
 ## 1. Monid nasıl çalışıyor? (doğrulanmış kanıt zinciri)
 

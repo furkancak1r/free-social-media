@@ -2,7 +2,7 @@
 
 # free-social-media
 
-**Monid's free TikTok API, as an open-source local replica: no cloud, no paid upstream**
+**A local, cloud-free, open-source social media data API**
 
 6 endpoints · HTTP + CLI + MCP · networkless `fixture` provider by default
 
@@ -17,9 +17,15 @@
 
 ---
 
-An open-source, local replica of Monid's free TikTok API (`provider=sft`,
-`/free/tiktok/*`). Research evidence and the stack decision live in
-`docs/RESEARCH.md` (live spike logs: `docs/spikes/outputs/`).
+An open-source, local social media data API that collects TikTok's public
+data on your own machine: 6 operations under `/free/tiktok/*` (search,
+profile, videos, video, comments, transcript). Research evidence and the
+stack decision live in `docs/RESEARCH.md` (live spike logs:
+`docs/spikes/outputs/`).
+
+> **Independent project:** This project is not affiliated with or endorsed by
+> TikTok, ByteDance or any other company. All trademarks belong to their
+> owners; names are used for identification only.
 
 An **HTTP server**, a **CLI** and an **MCP stdio server** expose the same 6
 operations, all backed by the same provider protocol. The default provider is
@@ -251,8 +257,8 @@ need them. CI also builds the wheel/sdist and verifies it with `twine check`.
   platform's terms; this project is not meant to bypass them. Do not send
   heavy/greedy requests; keep the local defaults (search ≤20, videos ≤10,
   comments default 20).
-- **Respect rate limits:** The same limits as Monid's free quota are applied
-  locally (50/hour, 200/day; shaped 429 on excess). Cache hits do not count
+- **Respect rate limits:** The free-tier limits are applied locally
+  (50/hour, 200/day; shaped 429 on excess). Cache hits do not count
   against the quota. Adjust with `FREE_SOCIAL_RATE_PER_HOUR` /
   `FREE_SOCIAL_RATE_PER_DAY`, disable with `FREE_SOCIAL_RATE_LIMIT=off`.
   Platform-side bot blocking imposes practically the same limit; do not

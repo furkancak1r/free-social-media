@@ -18,7 +18,7 @@ SORTS = {"relevance", "most_liked", "most_viewed", "newest", "oldest"}
 SUPPORTED_REGIONS = {"US", "GB", "TR", "DE", "JP", "FR"}
 SEARCH_MAX = 20
 VIDEOS_MAX = 10
-COMMENTS_DEFAULT_MAX = 50  # local choice only; not a Monid claim (see RESEARCH.md)
+COMMENTS_DEFAULT_MAX = 50  # local choice only; not an upstream claim (see RESEARCH.md)
 
 
 class TikTokProvider(Protocol):
@@ -1295,7 +1295,7 @@ class EnvTikTokProvider:
     cache and, for tiktok, its single persistent browser session) is
     memoized for the life of this wrapper. Resolution failures are not
     cached: each call re-raises provider_unavailable inside request
-    handling, where the Monid-style handler can render it.
+    handling, where the upstream-style handler can render it.
     """
 
     def __init__(self):

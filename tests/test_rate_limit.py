@@ -72,7 +72,7 @@ def test_non_positive_limits_rejected_or_defaulted(monkeypatch):
         SlidingWindowLimiter(per_hour=0, per_day=200)
     with pytest.raises(ValueError):
         SlidingWindowLimiter(per_hour=50, per_day=-1)
-    # Env 0/negative falls back to Monid defaults instead of IndexError.
+    # Env 0/negative falls back to the free-tier defaults instead of IndexError.
     monkeypatch.setenv("FREE_SOCIAL_RATE_PER_HOUR", "0")
     monkeypatch.setenv("FREE_SOCIAL_RATE_PER_DAY", "-5")
     limiter = limiter_from_env(clock=_FakeClock())

@@ -1,6 +1,6 @@
 """Contract tests for the fixture skeleton (networkless).
 
-Covers the 6 Monid-compatible GET routes:
+Covers the 6 upstream-compatible GET routes:
   /free/tiktok/search /free/tiktok/profile /free/tiktok/videos
   /free/tiktok/video /free/tiktok/comments /free/tiktok/transcript
 """
@@ -794,7 +794,7 @@ def test_unknown_provider_returns_503_shape(monkeypatch):
     assert bogus_client.get("/health").status_code == 503
 
 
-def test_unknown_route_and_method_use_monid_shape():
+def test_unknown_route_and_method_use_upstream_shape():
     r = client.get("/definitely-not-a-route")
     assert r.status_code == 404
     body = r.json()

@@ -4,7 +4,7 @@ Exposes the same 6 operations as the HTTP/CLI layers as MCP tools:
   tiktok_search, tiktok_profile, tiktok_videos,
   tiktok_video, tiktok_comments, tiktok_transcript
 
-No API key and no cloud: the fixed catalog below replaces Monid's
+No API key and no cloud: the fixed catalog below replaces the
 discover/inspect/run flow. Logs go to stderr; stdin/stdout carry protocol
 messages only.
 """

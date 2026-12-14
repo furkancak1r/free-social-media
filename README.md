@@ -2,7 +2,7 @@
 
 # free-social-media
 
-**Monid'in ücretsiz TikTok API'sinin yerel, bulutsuz açık kaynak karşılığı**
+**Yerel, bulutsuz ve açık kaynak sosyal medya veri API'si**
 
 6 uç · HTTP + CLI + MCP · varsayılan ağsız `fixture` sağlayıcı
 
@@ -17,9 +17,14 @@
 
 ---
 
-Monid'in ücretsiz TikTok API'sinin (`provider=sft`, `/free/tiktok/*`) açık
-kaynaklı yerel karşılığı. Araştırma kanıtı ve stack kararı:
-`docs/RESEARCH.md` (canlı spike logları: `docs/spikes/outputs/`).
+TikTok'un herkese açık verilerini kendi makinenizde toplayan açık kaynak,
+yerel bir sosyal medya veri API'si: `/free/tiktok/*` yollarıyla 6 işlem
+(search, profile, videos, video, comments, transcript). Araştırma kanıtı ve
+stack kararı: `docs/RESEARCH.md` (canlı spike logları: `docs/spikes/outputs/`).
+
+> **Bağımsız proje:** Bu proje TikTok, ByteDance veya başka bir şirketle
+> bağlantılı değildir ve onlar tarafından desteklenmez. Tüm ticari markalar
+> sahiplerine aittir; adlar yalnızca tanımlama amacıyla kullanılır.
 
 Aynı 6 işlemi açan **HTTP sunucusu**, **CLI** ve **MCP stdio sunucusu**;
 üçünün de arkasında aynı provider protokolü var. Varsayılan provider
@@ -249,7 +254,7 @@ paketini build edip `twine check` ile doğrular.
   tabidir; bu proje şartları baypas etmek için değildir. Yoğun/açgözlü
   istek atmayın; yerel varsayılanları koruyun (search ≤20, videos ≤10,
   comments yerel varsayılanı 20).
-- **Hız sınırına saygı:** Yerelde Monid ücretsiz kotasının aynısı uygulanır
+- **Hız sınırına saygı:** Yerelde ücretsiz katman kotası uygulanır
   (50/saat, 200/gün; aşımda şekilli 429). Cache-hit'ler kotaya sayılmaz.
   `FREE_SOCIAL_RATE_PER_HOUR`/`FREE_SOCIAL_RATE_PER_DAY` ile değiştirilir,
   `FREE_SOCIAL_RATE_LIMIT=off` ile kapatılır. Platform tarafında bot blokajı

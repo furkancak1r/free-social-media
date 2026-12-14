@@ -13,7 +13,7 @@ Usage:
 
 Output is JSON on stdout, except with --output/-o (single commands):
 the full result goes to that new file and stdout carries only a short
-{"output", "bytes"} summary. Errors are the Monid-style
+{"output", "bytes"} summary. Errors are the upstream-style
 {"code", "message", "error"} body on stderr with exit code 1.
 """
 import argparse

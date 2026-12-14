@@ -1,7 +1,7 @@
 """Networkless fixture provider.
 
-Data is deterministic (seeded by inputs) and, where the Monid landing page
-showed real examples (claude-code search, @duolingo videos, one comment
+Data is deterministic (seeded by inputs) and, where the reference landing
+page showed real examples (claude-code search, @duolingo videos, one comment
 thread), mirrors those public examples. Every response is marked
 ``provider="fixture"`` so fixture data is never mistaken for live data.
 """
@@ -110,7 +110,7 @@ def _video(*, vid, username, caption, likes, comments, shares, views, duration_m
     }
 
 
-# Public examples shown on monid.ai/lp/free-tiktok-api (2026-12-10 fetch).
+# Public examples from the reference free API landing page (2026-12-10 fetch).
 _CLAUDE_CODE = [
     _video(vid="7707108966790221087", username="techbyrena", caption="getting my ultra plan moneys worth",
            likes=101067, comments=717, shares=2953, views=726886, duration_ms=12000, days_ago=28),

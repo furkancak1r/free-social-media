@@ -1,9 +1,9 @@
-# IMPLEMENTATION_PLAN — free-social-media (Monid `sft` yereli)
+# IMPLEMENTATION_PLAN — free-social-media (yerel, bulutsuz sosyal medya veri API'si)
 
 Son güncelleme: 2026-12-14
 
 ## Amaç
-Monid'in bedava TikTok API'sinin (sağlayıcı `sft` içindeki 6 uç: search/profile/videos/video/comments/transcript) açık kaynaklı, **yerelde çalışan, bulutsuz ve ücretsiz** karşılığını yapmak. Birebir sunucu kopyası değil; işlevsel parite: aynı endpoint adları (`/free/tiktok/{name}`), sade/stable JSON şeması, dürüst hata modeli. (22 endpointlik tam katalog genişlemesi bu delivered kapsamın dışındadır; bkz. Checkpoint'in altındaki not.)
+TikTok'un herkese açık verileri için (6 uç: search/profile/videos/video/comments/transcript) açık kaynaklı, **yerelde çalışan, bulutsuz ve ücretsiz** bir sosyal medya veri API'si yapmak. Birebir sunucu kopyası değil; işlevsel parite: aynı endpoint adları (`/free/tiktok/{name}`), sade/stable JSON şeması, dürüst hata modeli. Bu proje bağımsızdır; TikTok, ByteDance veya başka bir şirketle bağlantılı değildir. (22 endpointlik tam katalog genişlemesi bu delivered kapsamın dışındadır; bkz. Checkpoint'in altındaki not.)
 
 ## Değişmezler
 - Barındırma/ücretli upstream/upstream API key yok; dış trafik yalnızca platformların kendisine, yerelden.

@@ -10,7 +10,7 @@ is produced by the real browser session; plain HTTP is not used for signed
 TikTokApi calls. MS_TOKEN comes from the environment only and is never
 logged or stored.
 
-Error policy (Monid-like):
+Error policy (upstream-like):
   - private/deleted/unavailable target -> 404 not_found
   - TikTok empty/bot-blocked response -> one fresh-session recovery, then
     502 upstream_blocked with an understandable message

@@ -1,7 +1,10 @@
-# RESEARCH — Monid free TikTok API: mekanizma, ücretli eşdeğer, yerel yollar ve canlı spike'lar
+# RESEARCH — referans ücretsiz TikTok API: mekanizma, ücretli eşdeğer, yerel yollar ve canlı spike'lar
 
 Tarih: 2026-12-10 · Kapsam: yalnız bu aday (araştırma); kod sonraki adaylarda.
-Önemli sınır: Monid'in ücretsiz route'unun iç implementasyonu kamuya açık değil.
+Not: Bu belge kamuya açık kaynakları inceleyen iç araştırma kaydıdır; proje hiçbir
+şirketle bağlantılı değildir ve marka iddiası taşımaz. Kaynak URL'leri kanıt
+zinciri için korunur.
+Önemli sınır: referans servisin ücretsiz route'unun iç implementasyonu kamuya açık değil.
 Bu yüzden "birebir" ancak **sözleşme düzeyinde** taklit edilebilir: aynı 6 endpoint adı,
 alanlar ve limit semantiği. Sunucu kodu kopyalanamaz.
 

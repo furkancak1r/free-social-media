@@ -1,10 +1,10 @@
-"""Local rate limiting with Monid free-tier parity (50/hour, 200/day).
+"""Local rate limiting with free-tier parity (50/hour, 200/day).
 
 Sliding-window counters with an injectable clock. The limiter sits inside
 the disk cache (CachedProvider(RateLimitedProvider(inner))), so cache hits
 return before the limiter and never consume quota — only upstream/provider
 calls count, exactly mirroring "empty results that cost us nothing don't
-count" economics locally. Exceeding either window raises the Monid-shaped
+count" economics locally. Exceeding either window raises the shaped
 429: {"code": 429, "message": ..., "error": "rate_limited"}.
 
 Disable with FREE_SOCIAL_RATE_LIMIT=off; override windows with
@@ -34,9 +34,9 @@ def _rate_limited(message: str) -> ApiError:
 class SlidingWindowLimiter:
     """Thread-safe sliding-window limiter over the last hour and day.
 
-    Named for what it does: hard sliding windows (Monid's 50/hour and
+    Named for what it does: hard sliding windows (50/hour and
     200/day quotas), not a gradual-refill token bucket — refilling would
-    let bursts exceed the hourly quota Monid enforces.
+    let bursts exceed the hourly quota.
     """
 
     def __init__(self, *, per_hour: int = DEFAULT_PER_HOUR, per_day: int = DEFAULT_PER_DAY, clock=time.time):

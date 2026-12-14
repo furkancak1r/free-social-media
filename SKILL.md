@@ -3,17 +3,18 @@ name: free-social-media
 description: >-
   Local, cloud-free TikTok data tools for agents: search, profile, account
   videos, single video, comments and transcript over public TikTok data.
-  No API key, no Monid account, no cloud — everything runs on 127.0.0.1
+  No API key, no account, no cloud — everything runs on 127.0.0.1
   via CLI or a local MCP stdio server. This file carries a fixed catalog;
   there is no discover/inspect/run round-trip.
 ---
 
 # free-social-media (local)
 
-This is the local equivalent of Monid's free TikTok endpoints
-(`/free/tiktok/*`, provider `sft`). Monid's value was one key plus runtime
-discovery; here the catalog is fixed in this file, there is no key, and
-nothing leaves your machine except requests to tiktok.com itself.
+This is a local, independent implementation of the free TikTok-style
+endpoints under `/free/tiktok/*`. There is no account or key, the catalog is
+fixed in this file (no runtime discovery), and nothing leaves your machine
+except requests to tiktok.com itself. Not affiliated with or endorsed by
+TikTok, ByteDance or any other company; trademarks belong to their owners.
 
 ## Fixed catalog (the whole toolset)
 
