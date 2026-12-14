@@ -159,17 +159,18 @@ TOOLS = [
     },
 ]
 
-# Instagram mirrors of the same 6 tools: identical schemas, platform wording.
-for _tiktok_tool in [t for t in TOOLS if t["name"].startswith("tiktok_")]:
-    _ig_tool = json.loads(json.dumps(_tiktok_tool))
-    _ig_tool["name"] = "instagram_" + _tiktok_tool["name"][len("tiktok_"):]
-    _ig_tool["description"] = _ig_tool["description"].replace("TikTok", "Instagram")
-    _ig_props = _ig_tool["inputSchema"]["properties"]
-    if "url" in _ig_props:
-        _ig_props["url"]["description"] = "Instagram post URL (/p/ or /reel/)"
-    if "id" in _ig_props:
-        _ig_props["id"]["description"] = "Instagram shortcode (or pass url)"
-    TOOLS.append(_ig_tool)
+# Platform mirrors of the same 6 tools: identical schemas, platform wording.
+for _prefix, _label in (("instagram", "Instagram"), ("x", "X")):
+    for _tiktok_tool in [t for t in TOOLS if t["name"].startswith("tiktok_")]:
+        _mirror = json.loads(json.dumps(_tiktok_tool))
+        _mirror["name"] = f"{_prefix}_" + _tiktok_tool["name"][len("tiktok_"):]
+        _mirror["description"] = _mirror["description"].replace("TikTok", _label)
+        _mirror_props = _mirror["inputSchema"]["properties"]
+        if "url" in _mirror_props:
+            _mirror_props["url"]["description"] = f"{_label} post URL"
+        if "id" in _mirror_props:
+            _mirror_props["id"]["description"] = f"{_label} post id (or pass url)"
+        TOOLS.append(_mirror)
 
 TOOL_NAMES = [t["name"] for t in TOOLS]
 
@@ -655,12 +656,17 @@ def _endpoints_catalog() -> dict:
 
 _PROVIDER = None
 _INSTAGRAM_PROVIDER = None
+_X_PROVIDER = None
 
 
 def _get_provider(platform: str = "tiktok"):
     # One provider (disk cache + single browser session) per platform per
     # server process.
-    global _PROVIDER, _INSTAGRAM_PROVIDER
+    global _PROVIDER, _INSTAGRAM_PROVIDER, _X_PROVIDER
+    if platform == "x":
+        if _X_PROVIDER is None:
+            _X_PROVIDER = get_provider(platform="x")
+        return _X_PROVIDER
     if platform == "instagram":
         if _INSTAGRAM_PROVIDER is None:
             _INSTAGRAM_PROVIDER = get_provider(platform="instagram")
@@ -672,7 +678,7 @@ def _get_provider(platform: str = "tiktok"):
 
 def _call_tool(name: str, arguments: dict) -> dict:
     platform, _, op = name.partition("_")
-    if platform not in ("tiktok", "instagram"):
+    if platform not in ("tiktok", "instagram", "x"):
         raise bad_request(f"unknown tool: {name}")
     prov = _get_provider(platform)
     if arguments.pop("no_cache", False) and hasattr(prov, "bypass"):
@@ -849,7 +855,7 @@ def main() -> int:
         if response is not None:
             sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
             sys.stdout.flush()
-    for _prov in (_PROVIDER, _INSTAGRAM_PROVIDER):
+    for _prov in (_PROVIDER, _INSTAGRAM_PROVIDER, _X_PROVIDER):
         if _prov is not None and hasattr(_prov, "close"):
             _prov.close()
     return 0

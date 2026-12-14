@@ -23,6 +23,21 @@ def test_x_fixture_routes():
     assert search["count"] == 2 and search["provider"] == "x-fixture"
 
 
+def test_cli_x_commands(capsys):
+    import json
+
+    from app import cli
+
+    code = cli.main(["x-profile", "--username", "istanbulclips", "--json"])
+    captured = capsys.readouterr()
+    assert code == 0 and captured.err == ""
+    body = json.loads(captured.out)
+    assert body["provider"] == "x-fixture" and body["username"] == "istanbulclips"
+    code = cli.main(["x-video", "--url", "https://x.com/i/status/Cabcdef1234", "--json"])
+    captured = capsys.readouterr()
+    assert code == 0 and json.loads(captured.out)["id"] == "Cabcdef1234"
+
+
 def test_x_endpoints_listed():
     routes = client.get("/endpoints").json()["endpoints"]
     assert "/free/x/search" in routes and "/free/x/transcript" in routes

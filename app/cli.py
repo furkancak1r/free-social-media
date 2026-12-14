@@ -218,6 +218,46 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dedupe-segments", action="store_true")
     _add_common_tail(p)
 
+    # X mirrors: core flags, routed to the X provider
+    # (FREE_SOCIAL_X_PROVIDER, fixture default).
+    p = sub.add_parser("x-search", help="Search X posts")
+    p.add_argument("--q", required=True)
+    p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--publish-window", default="30d")
+    p.add_argument("--sort", default="most_liked")
+    p.add_argument("--region", default="US")
+    _add_common_tail(p)
+
+    p = sub.add_parser("x-profile", help="Public X profile")
+    p.add_argument("--username", required=True)
+    _add_common_tail(p)
+
+    p = sub.add_parser("x-videos", help="Account's X posts")
+    p.add_argument("--username", required=True)
+    p.add_argument("--limit", type=int, default=10)
+    p.add_argument("--cursor", default=None)
+    p.add_argument("--sort", default=None)
+    p.add_argument("--publish-window", default="all")
+    _add_common_tail(p)
+
+    p = sub.add_parser("x-video", help="Single X post")
+    _add_ref_args(p)
+    _add_common_tail(p)
+
+    p = sub.add_parser("x-comments", help="X post comments")
+    _add_ref_args(p)
+    p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--cursor", default=None)
+    p.add_argument("--reply-to", default=None)
+    p.add_argument("--sort", default=None)
+    _add_common_tail(p)
+
+    p = sub.add_parser("x-transcript", help="X post transcript (caption-derived)")
+    _add_ref_args(p)
+    p.add_argument("--language", default="en")
+    p.add_argument("--format", default="json", choices=["json", "srt", "vtt", "text"])
+    _add_common_tail(p)
+
     p = sub.add_parser("cache-prune", help="Delete expired disk-cache entries and print a JSON summary")
     p.add_argument("--json", action="store_true")
 
@@ -966,6 +1006,9 @@ def main(argv: list[str] | None = None) -> int:
     if command.startswith("ig-"):
         platform = "instagram"
         command = command[3:]
+    elif command.startswith("x-"):
+        platform = "x"
+        command = command[2:]
     prov = None
     try:
         prov = get_provider(use_cache=not getattr(args, "no_cache", False), platform=platform)
