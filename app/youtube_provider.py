@@ -71,10 +71,10 @@ class YouTubeProvider:
         self._ydl_factory = ydl_factory or self._default_factory
 
     @staticmethod
-    def _default_factory(**options):
+    def _default_factory(options=None, **extra):
         import yt_dlp
 
-        return yt_dlp.YoutubeDL(options)
+        return yt_dlp.YoutubeDL({**(options or {}), **extra})
 
     def session_health(self) -> dict:
         return {
