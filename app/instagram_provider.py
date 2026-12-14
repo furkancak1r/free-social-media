@@ -118,7 +118,9 @@ def _parse_profile_page(html: str, username: str) -> tuple[dict | None, list]:
                 # carry a name and avatar).
                 if user is None or len(obj) > len(user):
                     user = obj
-            timeline = obj.get("xdt_api__v1__feed__user_timeline_graphql_connection")
+            timeline = obj.get(
+                "xdt_api__v1__feed__user_timeline_graphql_connection"
+            ) or obj.get("polaris_timeline_connection")
             if isinstance(timeline, dict):
                 for edge in timeline.get("edges") or []:
                     if isinstance(edge, dict) and isinstance(edge.get("node"), dict):
@@ -139,7 +141,7 @@ def _parse_profile_page(html: str, username: str) -> tuple[dict | None, list]:
     seen = set()
     unique = []
     for node in nodes:
-        code = node.get("code") or node.get("shortcode")
+        code = _shortcode_of(node)
         if code and code not in seen:
             seen.add(code)
             unique.append(node)
@@ -172,8 +174,19 @@ def _count(container) -> int:
     return 0
 
 
-def _video_item(node: dict, username: str) -> dict:
+def _shortcode_of(node: dict) -> str:
     code = str(node.get("shortcode") or node.get("code") or "")
+    if not code:
+        match = re.search(r"/(?:p|reel)/([^/?#]+)", str(node.get("seo_canonical_url") or ""))
+        if match:
+            code = match.group(1)
+    if not code and node.get("pk"):
+        code = str(node["pk"])
+    return code
+
+
+def _video_item(node: dict, username: str) -> dict:
+    code = _shortcode_of(node)
     caption = _caption(node)
     likes = max(
         _count(node.get("edge_liked_by")),
