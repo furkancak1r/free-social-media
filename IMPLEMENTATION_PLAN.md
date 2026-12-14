@@ -1,6 +1,6 @@
 # IMPLEMENTATION_PLAN — free-social-media (Monid `sft` yereli)
 
-Son güncelleme: 2026-12-10
+Son güncelleme: 2026-12-14
 
 ## Amaç
 Monid'in bedava TikTok API'sinin (sağlayıcı `sft` içindeki 6 uç: search/profile/videos/video/comments/transcript) açık kaynaklı, **yerelde çalışan, bulutsuz ve ücretsiz** karşılığını yapmak. Birebir sunucu kopyası değil; işlevsel parite: aynı endpoint adları (`/free/tiktok/{name}`), sade/stable JSON şeması, dürüst hata modeli. (22 endpointlik tam katalog genişlemesi bu delivered kapsamın dışındadır; bkz. Checkpoint'in altındaki not.)
@@ -14,9 +14,9 @@ Monid'in bedava TikTok API'sinin (sağlayıcı `sft` içindeki 6 uç: search/pro
 
 ## Kabul kriterleri
 1. ✅ TikTok 6 ucu REST'te (GET + POST takma adlarıyla), CLI'da ve MCP'de çalışır; fixture modda sözleşme testleri geçer.
-2. ✅ Canlı kanıt: TikTok video detayı/transcript (altyazı) canlı koşuldu; token'sız arama/login duvarı dürüst 502 olarak kayıtlı.
+2. ✅ Canlı kanıt: TikTok video detayı/transcript (altyazı) canlı koşuldu; token'sız arama 2026-12-11'de dalgalı ama çalışır halde yeniden doğrulandı (login duvarında dürüst 502).
 3. ✅ TikTokApi kurulu ortamda profile/videos/video/comments/transcript canlı denendi; token'lı arama için kurulum adımları README'de, hata mesajları açık.
-4. ✅ `pytest` yeşil (151 test); uvicorn boot E2E testi gerçek socket üzerinden geçer; `/health`, `/health/cache` ve `/endpoints` döner.
+4. ✅ `pytest` yeşil (368 passed, 1 skipped); uvicorn boot E2E testi gerçek socket üzerinden geçer; `/health`, `/health/cache` ve `/endpoints` döner.
 5. ✅ README: kurulum (uv sync + ekstralar), MS_TOKEN/storage_state alma adımları, güven/degrade ve rate-limit notları.
 
 ## Aşamalar
@@ -25,7 +25,7 @@ Monid'in bedava TikTok API'sinin (sağlayıcı `sft` içindeki 6 uç: search/pro
 3. ✅ Çekirdek: hata modeli, normalize yardımcılar, provider protokolü + dispatch, fixture sağlayıcı
 4. ✅ Sağlayıcılar: `app/tiktok_provider.py` (TikTokApi+Playwright profile/videos/video/comments, yt-dlp altyazı + yerel Whisper transcript, Playwright ağ yakalamalı search) — YouTube/Reddit/Instagram/LinkedIn bu teslimde yok (aşağıdaki nota bakın)
 5. ✅ Arayüzler: FastAPI app (GET+POST `/free/tiktok/...`, `/health`, `/health/cache`, `/endpoints`), CLI (`free-social ...` + `batch`), MCP stdio (`free-social-mcp`, 6 araç), `SKILL.md`
-6. ✅ Doğrulama: 151 ağsız test (normalize/replay, cache, rate-limit, config, logging, cursor, E2E boot) + canlı smoke kayıtları (video/transcript başarılı, token'sız arama dürüst 502)
+6. ✅ Doğrulama: 368 ağsız test (normalize/replay, cache, rate-limit, config, logging, cursor, E2E boot) + canlı smoke kayıtları (video/transcript başarılı; token'sız arama 2026-12-11'de dalgalı ama çalışır halde yeniden doğrulandı, profiller/videolar token'sız 404)
 7. ✅ Kapanış: TR README, diff/edge-case gözden geçirmeleri turlar boyunca yapıldı; kalan tek doğrulama Checkpoint'te
 
 ## İzinli yollar
@@ -33,9 +33,9 @@ Bu repo kökü (`free-social-media/`) altındaki yeni dosyalar; sistem Python'un
 
 ## Kesin kontroller
 - `uv sync --locked --extra dev --python 3.12` (CI ile aynı kilitli kurulum)
-- `uv run --locked --extra dev python -m pytest -q` (151 test, ağsız; canlı Whisper smoke'u model yoksa skip)
+- `uv run --locked --extra dev python -m pytest -q` (368 passed, 1 skipped, ağsız; canlı Whisper smoke'u model yoksa skip)
 - `uv run python -m app` + `/health`, `/health/cache`, `/endpoints`, örnek GET/POST'lar (E2E testi bunu otomatik doğrular)
-- Canlı: TikTok video/transcript token'sız da çalışır; arama için taze `MS_TOKEN`/storage_state ile tek seferlik doğrulama kalan iştir
+- Canlı (2026-12-11 raporu): TikTok token'sız arama çalışıyor ama dalgalı (`kuyumcukent lab pırlanta` → gerçek sonuçlar; bazen ilk koşu boş, ikinci koşu dolu); profile/videos token'sız `userInfo` boş döndüğü için şekilli 404 (duolingo dahil). Arama için taze `MS_TOKEN`/storage_state ile tek seferlik doğrulama kalan iştir.
 
 ## Riskler
 - TikTok/Reddit/Instagram bot blokajı ve uç değişiklikleri → degrade tasarımı, dürüst hatalar, fake mod.
@@ -48,7 +48,7 @@ Bu repo kökü (`free-social-media/`) altındaki yeni dosyalar; sistem Python'un
 - [x] İskelet + çekirdek: FastAPI `app/` (6 GET route, fixture provider, provider protocol) + `tests/test_server.py` + `tests/test_cli_mcp.py` (toplam 21 test yeşil, 2026-12-10)
 - [x] Sağlayıcılar: TikTokApi profile/videos/video/comments + transcript (yt-dlp altyazı → yerel Whisper) + Playwright ağ yakalamalı search (2026-12-10)
 - [x] REST + CLI + MCP (stdio, 6 araç) + `SKILL.md` + TR README
-- [x] Testler + canlı smoke: toplam 151 test yeşil (2026-12-10); canlı video/transcript ve token'sız arama 502 kayıtları mevcut
+- [x] Testler + canlı smoke: toplam 368 passed, 1 skipped (2026-12-14 koşusu); canlı video/transcript kayıtları ve 2026-12-11 token'sız arama (dalgalı ama çalışır) doğrulaması mevcut
 - [x] Cache/rate-limit/logging/config/cursor/batch/POST takma adları + CI/uv.lock (2026-12-10)
-- [ ] Canlı token'lı arama doğrulaması: kullanıcının taze `MS_TOKEN`'ı veya `FREE_SOCIAL_STATE_FILE` profili ile tek seferlik canlı `search` koşusu (token'sız yol dürüst 502 ile kayıtlı)
+- [ ] Canlı token'lı arama doğrulaması: kullanıcının taze `MS_TOKEN`'ı veya `FREE_SOCIAL_STATE_FILE` profili ile tek seferlik canlı `search` koşusu (token'sız yol 2026-12-11'de dalgalı çalışır halde doğrulandı; profile/videos token'sız 404)
 - İleriye dönük opsiyonel (bu teslimin kapsamında değil): 22 endpointlik tam katalog genişlemesi (YouTube/Reddit/Instagram/LinkedIn sağlayıcıları).
