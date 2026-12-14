@@ -538,6 +538,17 @@ def _headless_from_env() -> bool:
     return value not in ("0", "false", "no", "off")
 
 
+def _headed_fallback_enabled() -> bool:
+    """TIKTOK_HEADED_FALLBACK: unset/1/true -> on; 0/false/no/off -> off.
+
+    When on (default), an empty headless search capture is retried once with
+    a headed session (a visible browser window). Set it off for unattended
+    runs that must never open a window.
+    """
+    value = os.environ.get("TIKTOK_HEADED_FALLBACK", "").strip().lower()
+    return value not in ("0", "false", "no", "off")
+
+
 def _state_file_path() -> str | None:
     """FREE_SOCIAL_STATE_FILE: existing Playwright storage_state path or None.
 
@@ -875,7 +886,7 @@ class TikTokApiProvider:
             payloads, first_exc = [], exc
         if extract_search_items(payloads):
             return payloads
-        if self._session_headless:
+        if self._session_headless and _headed_fallback_enabled():
             # One headed retry on the same provider: recreate the session
             # headed once; a headed launch failure (no display) falls
             # through to the original result/error below.

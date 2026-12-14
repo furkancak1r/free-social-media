@@ -17,6 +17,7 @@ ENV_KEYS = [
     "TIKTOK_REGION",
     "TIKTOK_BROWSER",
     "TIKTOK_HEADLESS",
+    "TIKTOK_HEADED_FALLBACK",
     "WHISPER_BACKEND",
     "FREE_SOCIAL_WHISPER_PRELOAD",
     "FREE_SOCIAL_STATE_FILE",
@@ -43,6 +44,7 @@ def test_validate_config_collects_all_problems(monkeypatch):
     monkeypatch.setenv("FREE_SOCIAL_WHISPER_PRELOAD", "maybe")
     monkeypatch.setenv("FREE_SOCIAL_TIMEOUT_SECONDS", "0")
     monkeypatch.setenv("FREE_SOCIAL_CORS_ORIGINS", "*")
+    monkeypatch.setenv("TIKTOK_HEADED_FALLBACK", "maybe")
     errors = validate_config()
     joined = " | ".join(errors)
     assert "FREE_SOCIAL_PROVIDER" in joined
@@ -54,7 +56,8 @@ def test_validate_config_collects_all_problems(monkeypatch):
     assert "FREE_SOCIAL_WHISPER_PRELOAD" in joined
     assert "FREE_SOCIAL_TIMEOUT_SECONDS" in joined
     assert "FREE_SOCIAL_CORS_ORIGINS" in joined
-    assert len(errors) >= 9
+    assert "TIKTOK_HEADED_FALLBACK" in joined
+    assert len(errors) >= 10
 
 
 def test_validate_config_state_file_missing_and_corrupt(monkeypatch, tmp_path):

@@ -772,6 +772,29 @@ def test_search_headed_env_skips_recovery(monkeypatch):
     assert api.create_kwargs["headless"] is False
 
 
+def test_search_headed_fallback_disabled_env(monkeypatch):
+    monkeypatch.delenv("FREE_SOCIAL_STATE_FILE", raising=False)
+    monkeypatch.delenv("TIKTOK_HEADLESS", raising=False)
+    monkeypatch.setenv("TIKTOK_HEADED_FALLBACK", "0")
+    monkeypatch.delenv("MS_TOKEN", raising=False)
+    api = _FakeSessionApi([_FakePage([])])
+    created = []
+
+    def factory():
+        created.append(api)
+        return api
+
+    prov = TikTokApiProvider(api_factory=factory)
+    try:
+        with pytest.raises(ApiError) as exc:
+            prov.search("x", publish_window="all", sort="relevance", limit=1)
+    finally:
+        prov.close()
+    assert exc.value.status == 502
+    assert len(created) == 1  # fallback off: no headed second session/window
+    assert api.create_kwargs["headless"] is True
+
+
 def test_search_exception_recovers_via_fresh_session(monkeypatch):
     monkeypatch.delenv("FREE_SOCIAL_STATE_FILE", raising=False)
     monkeypatch.delenv("TIKTOK_HEADLESS", raising=False)

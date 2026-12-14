@@ -83,6 +83,7 @@ def validate_config() -> list[str]:
         errors.append(f"TIKTOK_BROWSER must be one of {sorted(_KNOWN_BROWSERS)}, got {browser!r}")
 
     _check_bool(errors, "TIKTOK_HEADLESS")
+    _check_bool(errors, "TIKTOK_HEADED_FALLBACK")
 
     backend = os.environ.get("WHISPER_BACKEND", "").strip().lower()
     if backend and backend not in ("auto", "mlx", "faster"):

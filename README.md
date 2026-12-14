@@ -96,7 +96,8 @@ FREE_SOCIAL_STATE_FILE=.free-social-state.json uv run free-social search --q "cl
 
 Başlangıç modu `TIKTOK_HEADLESS` ile seçilir (varsayılan: headless).
 Headless deneme sonuç vermezse arama bir kez headed modla yeniden denenir;
-yine olmazsa dürüst 502 döner.
+yine olmazsa dürüst 502 döner. Pencere hiç açılmasın istiyorsan
+`TIKTOK_HEADED_FALLBACK=0` ver (gözetimsiz/arka plan koşuları için).
 
 ## Kullanım
 
@@ -172,6 +173,7 @@ ortamdan gelir; hiçbir sır repo'ya veya log'a girmez):
 | `TIKTOK_REGION` | `US` | Tarayıcı oturum locale'i: `US`, `GB`, `TR`, `DE`, `JP`, `FR` |
 | `TIKTOK_BROWSER` | `chromium` | Playwright tarayıcısı: `chromium`, `firefox`, `webkit` |
 | `TIKTOK_HEADLESS` | headless | `0`/`false`/`no`/`off` headed mod; diğer değerler headless |
+| `TIKTOK_HEADED_FALLBACK` | on | `0`/`false`/`no`/`off` boş headless yakalamada headed yeniden denemeyi kapatır (pencere açılmaz) |
 | `WHISPER_BACKEND` | `auto` | `auto` (Apple Silicon'da mlx, yoksa faster), `mlx` veya `faster` |
 | `WHISPER_MODEL` | platforma göre | mlx'te `mlx-community/whisper-small-mlx`, faster'da `small` |
 

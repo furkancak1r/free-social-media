@@ -50,5 +50,5 @@ Bu repo kökü (`free-social-media/`) altındaki yeni dosyalar; sistem Python'un
 - [x] REST + CLI + MCP (stdio, 6 araç) + `SKILL.md` + TR README
 - [x] Testler + canlı smoke: toplam 368 passed, 1 skipped (2026-12-14 koşusu); canlı video/transcript kayıtları ve 2026-12-11 token'sız arama (dalgalı ama çalışır) doğrulaması mevcut
 - [x] Cache/rate-limit/logging/config/cursor/batch/POST takma adları + CI/uv.lock (2026-12-10)
-- [ ] Canlı token'lı arama doğrulaması: kullanıcının taze `MS_TOKEN`'ı veya `FREE_SOCIAL_STATE_FILE` profili ile tek seferlik canlı `search` koşusu (token'sız yol 2026-12-11'de dalgalı çalışır halde doğrulandı; profile/videos token'sız 404)
+- [x] Canlı token'lı arama doğrulaması: `free-social login` ile alınan `storage_state` profili kullanılarak 2026-12-14'te canlı `search --q "kuyumcukent lab pırlanta"` koşuldu ve 2 gerçek sonuç döndü (kuyumcukentofficial). (Token'sız yol 2026-12-11'de dalgalı çalışır halde doğrulanmıştı; profile/videos token'sız 404.)
 - İleriye dönük opsiyonel (bu teslimin kapsamında değil): 22 endpointlik tam katalog genişlemesi (YouTube/Reddit/Instagram/LinkedIn sağlayıcıları).
