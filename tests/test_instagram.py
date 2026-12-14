@@ -1,6 +1,7 @@
 """Instagram layer tests (networkless, fixture provider)."""
 import json
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app import cli
@@ -189,3 +190,132 @@ def test_instagram_unknown_provider_returns_503(monkeypatch):
     body = r.json()
     assert body["code"] == 503 and body["error"] == "provider_unavailable"
     assert "instagram" in body["message"]
+
+
+_PROFILE_JSON = {
+    "data": {
+        "user": {
+            "username": "istanbulclips",
+            "full_name": "İstanbul Clips",
+            "biography": "fixture bio",
+            "profile_pic_url_hd": "https://example.invalid/avatar.jpg",
+            "edge_followed_by": {"count": 1234},
+            "edge_follow": {"count": 42},
+            "is_verified": True,
+            "edge_owner_to_timeline_media": {
+                "count": 2,
+                "edges": [
+                    {"node": {
+                        "shortcode": "Cabc1",
+                        "edge_media_to_caption": {"edges": [{"node": {"text": "ilk gönderi #istanbul"}}]},
+                        "edge_liked_by": {"count": 10},
+                        "edge_media_to_comment": {"count": 1},
+                        "video_view_count": 100,
+                        "video_duration": 5.5,
+                        "taken_at_timestamp": 1765000000,
+                    }},
+                    {"node": {"shortcode": "Cabc2"}},
+                ],
+            },
+        },
+    },
+}
+
+_POST_HTML = (
+    '<meta property="og:title" content="istanbulclips on Instagram: &quot;Selam dünya!&quot;">'
+    '<meta property="og:description" content="1,234 likes, 5 comments - istanbulclips on December 1, 2026">'
+)
+
+
+def _provider(http_get=None):
+    from app.instagram_provider import InstagramProvider
+
+    return InstagramProvider(http_get=http_get)
+
+
+def _fake_http(profile_json=None, page_html="", fail=None):
+    calls = []
+
+    def http_get(url, headers):
+        calls.append(url)
+        if fail is not None:
+            raise fail
+        if "/p/" in url:
+            return page_html
+        return json.dumps(profile_json)
+
+    return http_get, calls
+
+
+def test_anonymous_provider_profile_and_videos():
+    http_get, calls = _fake_http(_PROFILE_JSON)
+    prov = _provider(http_get)
+    prof = prov.profile("istanbulclips")
+    assert prof["provider"] == "instagram"
+    assert prof["username"] == "istanbulclips" and prof["followers"] == 1234
+    assert prof["following"] == 42 and prof["video_count"] == 2 and prof["verified"] is True
+    assert "web_profile_info" in calls[0] and "username=istanbulclips" in calls[0]
+
+    page = prov.videos("istanbulclips", limit=1)
+    assert page["count"] == 1 and page["next_cursor"] == "1"
+    first = page["items"][0]
+    assert first["id"] == "Cabc1"
+    assert first["url"] == "https://www.instagram.com/p/Cabc1/"
+    assert first["hashtags"] == ["istanbul"] and first["likes"] == 10
+    assert first["views"] == 100 and first["duration_ms"] == 5500
+    second = prov.videos("istanbulclips", limit=1, cursor=page["next_cursor"])
+    assert second["items"][0]["id"] == "Cabc2" and second["next_cursor"] is None
+
+
+def test_anonymous_provider_video_and_transcript():
+    http_get, _ = _fake_http(page_html=_POST_HTML)
+    prov = _provider(http_get)
+    post = prov.video("Cabc1", None)
+    assert post["id"] == "Cabc1" and post["author"]["username"] == "istanbulclips"
+    assert post["caption"] == "Selam dünya!" and post["likes"] == 1234
+    tr = prov.transcript("Cabc1", None)
+    assert tr["source"] == "caption"
+    assert tr["text"] == "Selam dünya!"
+
+
+def test_anonymous_provider_login_wall_and_errors():
+    from app.errors import ApiError
+
+    prov = _provider(_fake_http(page_html="<html>login</html>")[0])
+    with pytest.raises(ApiError) as exc:
+        prov.video("Cabc1", None)
+    assert exc.value.status == 503
+
+    prov = _provider(_fake_http(profile_json={"data": {"user": None}})[0])
+    with pytest.raises(ApiError) as exc:
+        prov.profile("nobody")
+    assert exc.value.status == 404
+
+    prov = _provider(lambda url, headers: "<html>login</html>")
+    with pytest.raises(ApiError) as exc:
+        prov.profile("istanbulclips")
+    assert exc.value.status == 503
+
+    prov = _provider(_fake_http(fail=RuntimeError("boom"))[0])
+    with pytest.raises(ApiError) as exc:
+        prov.profile("istanbulclips")
+    assert exc.value.status == 503
+
+    prov = _provider(_fake_http(_PROFILE_JSON)[0])
+    for call in (
+        lambda: prov.search("istanbul", publish_window="all", sort="most_liked", limit=5),
+        lambda: prov.comments("Cabc1", None, limit=5),
+    ):
+        with pytest.raises(ApiError) as exc:
+            call()
+        assert exc.value.status == 503 and "login" in exc.value.message
+
+
+def test_get_provider_instagram_kind(monkeypatch):
+    from app.provider import get_provider
+
+    monkeypatch.setenv("FREE_SOCIAL_INSTAGRAM_PROVIDER", "instagram")
+    monkeypatch.setenv("FREE_SOCIAL_CACHE", "off")
+    monkeypatch.setenv("FREE_SOCIAL_RATE_LIMIT", "off")
+    prov = get_provider(platform="instagram")
+    assert prov.name == "instagram"

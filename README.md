@@ -62,8 +62,11 @@ Hata gövdesi her arayüzde aynı: `{"code": <http>, "message": ..., "error": ..
 `fixture` sağlayıcı desteklenir (`FREE_SOCIAL_INSTAGRAM_PROVIDER=fixture`,
 varsayılan): cevaplar `"provider": "instagram-fixture"` ile işaretlenir ve
 transcript `source: "caption"` döner (ses transkripsiyonu değil, dürüst
-etiket). Gerçek Instagram sağlayıcısı sonraki aşamada eklenecek; diğer
-değerler şekilli 503 döner.
+etiket). `FREE_SOCIAL_INSTAGRAM_PROVIDER=instagram` girişsiz (anonim) gerçek
+sağlayıcıyı seçer: yalnızca logged-out erişilebilen veriler (profile, videos,
+video, transcript). Comments ve search Instagram'da giriş gerektirdiği için
+şekilli 503 döner; başka değerler de 503 döner. Datacenter IP'leri genelde
+login duvarına takılır, residential IP önerilir ve anonim erişim rate-limit'lidir.
 
 CLI karşılıkları: `uv run free-social ig-search --q "istanbul"`,
 `ig-profile --username istanbulclips`, `ig-videos`, `ig-video`,
@@ -202,6 +205,7 @@ ortamdan gelir; hiçbir sır repo'ya veya log'a girmez):
 
 | Değişken | Varsayılan | Etki |
 |---|---|---|
+| `FREE_SOCIAL_INSTAGRAM_PROVIDER` | `fixture` | Instagram sağlayıcısı: `fixture` veya `instagram` (girişsiz, anonim); bilinmeyen değer isteklerde şekilli 503 döner |
 | `FREE_SOCIAL_PROVIDER` | `fixture` | `fixture` (ağsız örnek veri) veya `tiktok`/`tiktokapi` (gerçek Playwright sağlayıcı); bilinmeyen değer açılışta işaretlenir, isteklerde şekilli 503 döner |
 | `FREE_SOCIAL_CACHE` | açık | `off`/`0`/`false`/`no` disk önbelleğini tamamen kapatır |
 | `FREE_SOCIAL_CACHE_DIR` | `.cache/free-social` | Ön belleğin dizini; dosyaya işaret ederse açılışta hata işaretlenir |

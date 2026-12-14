@@ -63,8 +63,12 @@ same fields; e.g. `GET /free/instagram/profile?username=istanbulclips`). Only th
 `fixture` provider is supported so far (`FREE_SOCIAL_INSTAGRAM_PROVIDER=fixture`,
 the default): responses are tagged `"provider": "instagram-fixture"` and
 transcript returns `source: "caption"` (honest label: captions, not audio
-transcription). The real Instagram provider comes in a later stage; other
-values return a shaped 503.
+transcription). `FREE_SOCIAL_INSTAGRAM_PROVIDER=instagram` selects the real
+anonymous provider: only logged-out-readable data (profile, videos, video,
+transcript). Comments and search require an Instagram login, so they return
+a shaped 503; other values also return 503. Datacenter IPs usually hit the
+login wall, a residential IP is recommended, and anonymous access is
+rate-limited.
 
 CLI mirrors: `uv run free-social ig-search --q "istanbul"`,
 `ig-profile --username istanbulclips`, `ig-videos`, `ig-video`,
@@ -206,6 +210,7 @@ environment; no secret enters the repo or the logs):
 
 | Variable | Default | Effect |
 |---|---|---|
+| `FREE_SOCIAL_INSTAGRAM_PROVIDER` | `fixture` | Instagram provider: `fixture` or `instagram` (anonymous, no login); an unknown value returns a shaped 503 per request |
 | `FREE_SOCIAL_PROVIDER` | `fixture` | `fixture` (networkless sample data) or `tiktok`/`tiktokapi` (real Playwright provider); an unknown value is flagged at startup and requests return a shaped 503 |
 | `FREE_SOCIAL_CACHE` | on | `off`/`0`/`false`/`no` disables the disk cache entirely |
 | `FREE_SOCIAL_CACHE_DIR` | `.cache/free-social` | Cache directory; a path pointing at a file is flagged at startup |
