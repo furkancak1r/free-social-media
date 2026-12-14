@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "free-social-media"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local, cloud-free social media data API with a TikTok-style endpoint contract (6 endpoints, fixture provider default)"
 readme = "README.md"
 requires-python = ">=3.12"

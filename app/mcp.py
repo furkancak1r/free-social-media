@@ -25,7 +25,7 @@ from app.provider import (
     validate_sort,
 )
 
-SERVER_INFO = {"name": "free-social-media", "version": "0.1.0"}
+SERVER_INFO = {"name": "free-social-media", "version": "0.2.0"}
 PROTOCOL_VERSION = "2024-11-05"
 
 # MCP log levels (RFC 5424 severities) mapped onto stdlib levels; the

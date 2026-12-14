@@ -411,7 +411,7 @@ def create_app(provider: TikTokProvider | None = None) -> FastAPI:
 
     app = FastAPI(
         title="free-social-media",
-        version="0.1.0",
+        version="0.2.0",
         lifespan=lifespan,
         # Swagger UI Try-it targets the loopback server instead of an
         # implied production root (this service is local-only).
@@ -664,7 +664,7 @@ def create_app(provider: TikTokProvider | None = None) -> FastAPI:
 
             pkg_version = _pkg_version("free-social-media")
         except Exception:
-            pkg_version = "0.1.0"
+            pkg_version = "0.2.0"
         return {
             "service": "free-social-media",
             "version": pkg_version,
