@@ -71,6 +71,9 @@ def _browser_html(url: str) -> str:
         page = context.new_page()
         page.goto(url, wait_until="domcontentloaded", timeout=60000)
         page.wait_for_timeout(3000)  # let the SSR JSON hydrate
+        # Scroll once so the timeline lazy-loads its first posts.
+        page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        page.wait_for_timeout(2000)
         html = page.content()
         browser.close()
         return html
@@ -108,10 +111,13 @@ def _parse_profile_page(html: str, username: str) -> tuple[dict | None, list]:
     nodes: list = []
     for root in _embedded_objects(html):
         for obj in _walk(root):
-            if user is None and str(obj.get("username") or "").lower() == username.lower() and (
+            if str(obj.get("username") or "").lower() == username.lower() and (
                 "edge_followed_by" in obj or "follower_count" in obj
             ):
-                user = obj
+                # Prefer the richest matching user object (some stubs only
+                # carry a name and avatar).
+                if user is None or len(obj) > len(user):
+                    user = obj
             timeline = obj.get("xdt_api__v1__feed__user_timeline_graphql_connection")
             if isinstance(timeline, dict):
                 for edge in timeline.get("edges") or []:
@@ -123,6 +129,13 @@ def _parse_profile_page(html: str, username: str) -> tuple[dict | None, list]:
                     item for item in items
                     if isinstance(item, dict) and ("code" in item or "caption" in item)
                 )
+            # Generic media objects (timeline variants): a shortcode plus
+            # media-ish fields.
+            if (
+                (obj.get("code") or obj.get("shortcode"))
+                and ("caption" in obj or "like_count" in obj or "image_versions2" in obj)
+            ):
+                nodes.append(obj)
     seen = set()
     unique = []
     for node in nodes:
