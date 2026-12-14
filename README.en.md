@@ -76,6 +76,15 @@ CLI mirrors: `uv run free-social ig-search --q "istanbul"`,
 MCP mirrors: `instagram_search`, `instagram_profile`, `instagram_videos`,
 `instagram_video`, `instagram_comments`, `instagram_transcript`.
 
+### X (stage 1: fixture)
+
+The same 6 operations are served under `/free/x/*`: `search`, `profile`,
+`videos`, `video`, `comments`, `transcript` (GET; e.g.
+`GET /free/x/profile?username=...`). Only the networkless `fixture` provider is
+supported so far (`FREE_SOCIAL_X_PROVIDER=fixture`, the default): responses are
+tagged `"provider": "x-fixture"` and post URLs use `x.com/i/status/...`. Real X
+access comes in a later stage; other values return a shaped 503.
+
 ## Table of contents
 
 - [Installation](#installation)

@@ -74,6 +74,15 @@ CLI karşılıkları: `uv run free-social ig-search --q "istanbul"`,
 MCP karşılıkları: `instagram_search`, `instagram_profile`, `instagram_videos`,
 `instagram_video`, `instagram_comments`, `instagram_transcript`.
 
+### X (1. aşama: fixture)
+
+`/free/x/*` altında da aynı 6 işlem var: `search`, `profile`, `videos`,
+`video`, `comments`, `transcript` (GET; örn. `GET /free/x/profile?username=...`).
+Şu an yalnızca ağsız `fixture` sağlayıcı desteklenir (`FREE_SOCIAL_X_PROVIDER=fixture`,
+varsayılan): cevaplar `"provider": "x-fixture"` ile işaretlenir ve gönderi
+URL'leri `x.com/i/status/...` biçimindedir. Gerçek X erişimi sonraki aşamada
+eklenecek; diğer değerler şekilli 503 döner.
+
 ## İçindekiler
 
 - [Kurulum](#kurulum)
