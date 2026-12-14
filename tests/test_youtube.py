@@ -23,6 +23,21 @@ def test_youtube_fixture_routes():
     assert search["count"] == 2 and search["provider"] == "youtube-fixture"
 
 
+def test_cli_youtube_commands(capsys):
+    import json
+
+    from app import cli
+
+    code = cli.main(["yt-profile", "--username", "istanbulclips", "--json"])
+    captured = capsys.readouterr()
+    assert code == 0 and captured.err == ""
+    body = json.loads(captured.out)
+    assert body["provider"] == "youtube-fixture" and body["username"] == "istanbulclips"
+    code = cli.main(["yt-video", "--url", "https://youtu.be/Cabcdef1234", "--json"])
+    captured = capsys.readouterr()
+    assert code == 0 and json.loads(captured.out)["id"] == "Cabcdef1234"
+
+
 def test_youtube_endpoints_listed():
     routes = client.get("/endpoints").json()["endpoints"]
     assert "/free/youtube/search" in routes and "/free/youtube/transcript" in routes

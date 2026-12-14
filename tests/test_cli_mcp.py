@@ -593,6 +593,8 @@ def test_cli_mcp_subcommand_serves_same_catalog():
         "instagram_video", "instagram_comments", "instagram_transcript",
         "x_search", "x_profile", "x_videos",
         "x_video", "x_comments", "x_transcript",
+        "youtube_search", "youtube_profile", "youtube_videos",
+        "youtube_video", "youtube_comments", "youtube_transcript",
     }
 
 
@@ -620,6 +622,12 @@ def test_mcp_tools_list_exposes_all_tools():
         "x_video",
         "x_comments",
         "x_transcript",
+        "youtube_search",
+        "youtube_profile",
+        "youtube_videos",
+        "youtube_video",
+        "youtube_comments",
+        "youtube_transcript",
     }
     for tool in by_id[2]["result"]["tools"]:
         assert tool["inputSchema"]["type"] == "object" and tool["description"]
@@ -649,7 +657,7 @@ def test_mcp_resources_read_survives_bogus_provider(monkeypatch):
         "valid_sessions": 0, "total_sessions": 0, "invalid_sessions": 0,
         "has_browser": False, "started": False,
     }
-    assert len(catalog["tools"]) == 18  # catalog itself is unaffected
+    assert len(catalog["tools"]) == 24  # catalog itself is unaffected
     # The health resource survives the same failure with empty summaries.
     resp = mcp.handle({
         "jsonrpc": "2.0", "id": 100, "method": "resources/read",
@@ -1094,6 +1102,8 @@ def test_mcp_tool_call_and_errors():
         "/free/instagram/video", "/free/instagram/comments", "/free/instagram/transcript",
         "/free/x/search", "/free/x/profile", "/free/x/videos",
         "/free/x/video", "/free/x/comments", "/free/x/transcript",
+        "/free/youtube/search", "/free/youtube/profile", "/free/youtube/videos",
+        "/free/youtube/video", "/free/youtube/comments", "/free/youtube/transcript",
     ]
     assert {t["name"] for t in catalog["tools"]} == {t["name"] for t in by_id[2]["result"]["tools"]}
     assert all(t["annotations"]["readOnlyHint"] is True for t in catalog["tools"])

@@ -1253,7 +1253,7 @@ def parse_platform_ref(platform: str, url, item_id):
     tiktok.com URLs, short links); Instagram and X accept a bare post id
     or their own URL and let the provider validate further.
     """
-    if platform in ("instagram", "x"):
+    if platform in ("instagram", "x", "youtube"):
         if not url and not item_id:
             raise bad_request("url or id is required")
         return str(item_id or ""), url

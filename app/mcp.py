@@ -160,7 +160,7 @@ TOOLS = [
 ]
 
 # Platform mirrors of the same 6 tools: identical schemas, platform wording.
-for _prefix, _label in (("instagram", "Instagram"), ("x", "X")):
+for _prefix, _label in (("instagram", "Instagram"), ("x", "X"), ("youtube", "YouTube")):
     for _tiktok_tool in [t for t in TOOLS if t["name"].startswith("tiktok_")]:
         _mirror = json.loads(json.dumps(_tiktok_tool))
         _mirror["name"] = f"{_prefix}_" + _tiktok_tool["name"][len("tiktok_"):]
@@ -657,12 +657,17 @@ def _endpoints_catalog() -> dict:
 _PROVIDER = None
 _INSTAGRAM_PROVIDER = None
 _X_PROVIDER = None
+_YOUTUBE_PROVIDER = None
 
 
 def _get_provider(platform: str = "tiktok"):
     # One provider (disk cache + single browser session) per platform per
     # server process.
-    global _PROVIDER, _INSTAGRAM_PROVIDER, _X_PROVIDER
+    global _PROVIDER, _INSTAGRAM_PROVIDER, _X_PROVIDER, _YOUTUBE_PROVIDER
+    if platform == "youtube":
+        if _YOUTUBE_PROVIDER is None:
+            _YOUTUBE_PROVIDER = get_provider(platform="youtube")
+        return _YOUTUBE_PROVIDER
     if platform == "x":
         if _X_PROVIDER is None:
             _X_PROVIDER = get_provider(platform="x")
@@ -678,7 +683,7 @@ def _get_provider(platform: str = "tiktok"):
 
 def _call_tool(name: str, arguments: dict) -> dict:
     platform, _, op = name.partition("_")
-    if platform not in ("tiktok", "instagram", "x"):
+    if platform not in ("tiktok", "instagram", "x", "youtube"):
         raise bad_request(f"unknown tool: {name}")
     prov = _get_provider(platform)
     if arguments.pop("no_cache", False) and hasattr(prov, "bypass"):
@@ -855,7 +860,7 @@ def main() -> int:
         if response is not None:
             sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
             sys.stdout.flush()
-    for _prov in (_PROVIDER, _INSTAGRAM_PROVIDER, _X_PROVIDER):
+    for _prov in (_PROVIDER, _INSTAGRAM_PROVIDER, _X_PROVIDER, _YOUTUBE_PROVIDER):
         if _prov is not None and hasattr(_prov, "close"):
             _prov.close()
     return 0
