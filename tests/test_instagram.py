@@ -303,6 +303,56 @@ def test_anonymous_provider_falls_back_to_feed_endpoint():
     assert item["hashtags"] == ["tag"] and item["duration_ms"] == 4000
 
 
+_BROWSER_HTML = (
+    '<script type="application/json">'
+    + json.dumps({"require": [{"props": {
+        "user": {
+            "username": "istanbulclips", "full_name": "İstanbul Clips",
+            "follower_count": 99, "following_count": 5, "media_count": 1,
+            "biography": "browser bio",
+        },
+        "xdt_api__v1__feed__user_timeline_graphql_connection": {
+            "edges": [{"node": {
+                "code": "Cbrowse1", "caption": {"text": "browser caption #b"},
+                "like_count": 4, "comment_count": 1, "play_count": 12,
+                "video_duration": 2.0, "taken_at": 1765000000,
+            }}],
+        },
+    }}]})
+    + "</script>"
+)
+
+
+def test_anonymous_provider_browser_fallback():
+    from app.instagram_provider import InstagramProvider
+
+    prov = InstagramProvider(
+        http_get=lambda url, headers: "<html>login wall</html>",
+        html_get=lambda url: _BROWSER_HTML,
+    )
+    prof = prov.profile("istanbulclips")
+    assert prof["followers"] == 99 and prof["video_count"] == 1
+    assert prof["bio"] == "browser bio"
+    page = prov.videos("istanbulclips", limit=5)
+    item = page["items"][0]
+    assert item["id"] == "Cbrowse1"
+    assert item["likes"] == 4 and item["comments"] == 1 and item["views"] == 12
+    assert item["hashtags"] == ["b"]
+
+
+def test_anonymous_provider_browser_login_wall():
+    from app.errors import ApiError
+    from app.instagram_provider import InstagramProvider
+
+    prov = InstagramProvider(
+        http_get=lambda url, headers: "<html>login wall</html>",
+        html_get=lambda url: "<html>login</html>",
+    )
+    with pytest.raises(ApiError) as exc:
+        prov.profile("istanbulclips")
+    assert exc.value.status == 503
+
+
 def test_anonymous_provider_video_and_transcript():
     http_get, _ = _fake_http(page_html=_POST_HTML)
     prov = _provider(http_get)
@@ -314,8 +364,12 @@ def test_anonymous_provider_video_and_transcript():
     assert tr["text"] == "Selam dünya!"
 
 
-def test_anonymous_provider_login_wall_and_errors():
+def test_anonymous_provider_login_wall_and_errors(monkeypatch):
+    from app import instagram_provider as igp
     from app.errors import ApiError
+
+    # Keep this test networkless: no real browser fallback.
+    monkeypatch.setattr(igp, "_playwright_available", lambda: False)
 
     prov = _provider(_fake_http(page_html="<html>login</html>")[0])
     with pytest.raises(ApiError) as exc:

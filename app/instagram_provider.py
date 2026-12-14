@@ -15,7 +15,9 @@ account rotation: a blocked request is reported, never bypassed.
 The HTTP transport is injectable so tests run networkless.
 """
 import html as _html
+import importlib.util
 import json
+import os
 import re
 import urllib.parse
 import urllib.request
@@ -49,6 +51,86 @@ def _default_http_get(url: str, headers: dict) -> str:
     request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request, timeout=30) as response:
         return response.read().decode("utf-8", "replace")
+
+
+def _browser_html(url: str) -> str:
+    """Render a logged-out page in Chromium (Playwright) and return its HTML.
+
+    The mobile web app embeds profile/timeline JSON into the page; this is
+    the only anonymous path left once the JSON endpoints are login-walled.
+    Requires the ``tiktok`` extra (playwright) and an installed browser.
+    """
+    from playwright.sync_api import sync_playwright
+
+    headless = os.environ.get("TIKTOK_HEADLESS", "").strip().lower() not in (
+        "0", "false", "no", "off"
+    )
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=headless)
+        context = browser.new_context(locale="en-US", user_agent=_USER_AGENT)
+        page = context.new_page()
+        page.goto(url, wait_until="domcontentloaded", timeout=60000)
+        page.wait_for_timeout(3000)  # let the SSR JSON hydrate
+        html = page.content()
+        browser.close()
+        return html
+
+
+def _playwright_available() -> bool:
+    try:
+        return importlib.util.find_spec("playwright") is not None
+    except Exception:
+        return False
+
+
+def _embedded_objects(html: str):
+    """Every parsed ``<script type="application/json">`` payload on the page."""
+    for raw in re.findall(r'<script type="application/json"[^>]*>(.*?)</script>', html, re.S):
+        try:
+            yield json.loads(raw)
+        except ValueError:
+            continue
+
+
+def _walk(value):
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from _walk(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _walk(child)
+
+
+def _parse_profile_page(html: str, username: str) -> tuple[dict | None, list]:
+    """Find the profile user object and media nodes in the embedded JSON."""
+    user = None
+    nodes: list = []
+    for root in _embedded_objects(html):
+        for obj in _walk(root):
+            if user is None and str(obj.get("username") or "").lower() == username.lower() and (
+                "edge_followed_by" in obj or "follower_count" in obj
+            ):
+                user = obj
+            timeline = obj.get("xdt_api__v1__feed__user_timeline_graphql_connection")
+            if isinstance(timeline, dict):
+                for edge in timeline.get("edges") or []:
+                    if isinstance(edge, dict) and isinstance(edge.get("node"), dict):
+                        nodes.append(edge["node"])
+            items = obj.get("items")
+            if isinstance(items, list):
+                nodes.extend(
+                    item for item in items
+                    if isinstance(item, dict) and ("code" in item or "caption" in item)
+                )
+    seen = set()
+    unique = []
+    for node in nodes:
+        code = node.get("code") or node.get("shortcode")
+        if code and code not in seen:
+            seen.add(code)
+            unique.append(node)
+    return user, unique
 
 
 def _iso(ts) -> str | None:
@@ -108,8 +190,9 @@ class InstagramProvider:
 
     name = "instagram"
 
-    def __init__(self, http_get=None):
+    def __init__(self, http_get=None, html_get=None):
         self._http_get = http_get or _default_http_get
+        self._html_get = html_get
 
     def session_health(self) -> dict:
         return {
@@ -192,6 +275,21 @@ class InstagramProvider:
             return user, [e.get("node") or {} for e in edges if isinstance(e, dict)]
         if saw_json:
             raise not_found(f"Instagram profile not found: {username}")
+        # Last anonymous resort: render the profile page in a real browser
+        # and read the JSON Instagram embeds into it.
+        html_get = self._html_get
+        if html_get is None and _playwright_available():
+            html_get = _browser_html
+        if html_get is not None:
+            try:
+                html = html_get(f"https://www.instagram.com/{username}/")
+            except Exception as exc:
+                failures.append(f"browser: {type(exc).__name__}: {exc}")
+            else:
+                user, nodes = _parse_profile_page(html, username)
+                if user:
+                    return user, nodes
+                failures.append("browser page contained no profile JSON (login wall?)")
         raise provider_unavailable(
             "Instagram blocked anonymous access on every endpoint "
             f"({'; '.join(failures)}); a logged-in profile may be required"
@@ -205,10 +303,10 @@ class InstagramProvider:
             "display_name": str(user.get("full_name") or ""),
             "bio": str(user.get("biography") or ""),
             "avatar_url": str(user.get("profile_pic_url_hd") or user.get("profile_pic_url") or ""),
-            "followers": _count(user.get("edge_followed_by")),
-            "following": _count(user.get("edge_follow")),
+            "followers": _count(user.get("edge_followed_by")) or int(user.get("follower_count") or 0),
+            "following": _count(user.get("edge_follow")) or int(user.get("following_count") or 0),
             "likes": 0,
-            "video_count": _count(user.get("edge_owner_to_timeline_media")),
+            "video_count": _count(user.get("edge_owner_to_timeline_media")) or int(user.get("media_count") or 0),
             "verified": bool(user.get("is_verified")),
         }
 
