@@ -1281,9 +1281,13 @@ def get_provider(*, use_cache: bool = True, platform: str = "tiktok") -> TikTokP
             from app.youtube_fixture import YouTubeFixtureProvider
 
             inner: TikTokProvider = YouTubeFixtureProvider()
+        elif kind == "youtube":
+            from app.youtube_provider import YouTubeProvider
+
+            inner = YouTubeProvider()
         else:
             raise provider_unavailable(
-                f"provider '{kind}' is not implemented for youtube yet; available: fixture"
+                f"provider '{kind}' is not implemented for youtube yet; available: fixture, youtube"
             )
     elif platform == "x":
         kind = os.environ.get("FREE_SOCIAL_X_PROVIDER", "fixture").strip().lower() or "fixture"
